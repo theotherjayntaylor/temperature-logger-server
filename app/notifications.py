@@ -29,10 +29,10 @@ def send_gmail(subject: str, body: str) -> None:
 def send_reset_error_notification(error_code: int, time: str):
     codeText = get_reset_from_code(error_code)
     subject = "Temperature Logger Reset Error"
-    body = f"The temperature logger recieved an anomalous reset code at {time}.  The error code was {error_code}: {codeText}"
+    body = f"The temperature logger received an anomalous reset code at {time}.  The error code was {error_code}: {codeText}"
     send_gmail(subject, body)
 
 def send_missed_data_notification(lastTime: datetime):
     subject = "Temperature Logger Missing Data"
-    body = f"The temperature logger has not recieved data for a while.  The last time the device checked in was {lastTime}."
+    body = f"The temperature logger has not received data for a while.  The last time the device checked in was {lastTime}."
     send_gmail(subject, body)

@@ -6,14 +6,13 @@ from fastapi import FastAPI, Query, BackgroundTasks
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from dotenv import load_dotenv
+from pathlib import Path
 
 load_dotenv()
 
 from .db import TemperaturePayload, build_rows, store_temperature_data, fetch_temperatures, fetch_sensors, upsert_sensors
 
 app = FastAPI()
-
-DEBUG_MODE = 0
 
 
 # 1. JSON API Routes
@@ -47,10 +46,7 @@ def update_sensor_names(payload: list[dict[str, str]]):
     return upsert_sensors(payload)
 
 # 2. Serve Compiled React Assets (JS, CSS, Images)
-if DEBUG_MODE == 0:
-    FRONTEND_DIR = "./frontend"
-else:
-    FRONTEND_DIR = "/var/www/web/frontend"
+FRONTEND_DIR = str(Path(__file__).resolve().parent.parent / "frontend")
 
 app.mount("/assets", StaticFiles(directory=f"{FRONTEND_DIR}/assets"), name="assets")    
 
