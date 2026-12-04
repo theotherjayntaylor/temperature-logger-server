@@ -16,7 +16,7 @@ load_dotenv(REPO_ROOT / ".env")
 from app.db_config import get_db_config
 from app.notifications import send_missed_data_notification
 
-INACTIVITY_HOURS = 4
+INACTIVITY_HOURS = 5
 ALERT_STATE_FILE = REPO_ROOT / "var" / "db_inactivity_alerted.flag"
 
 DB_CONFIG = get_db_config()
