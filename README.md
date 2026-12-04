@@ -2,6 +2,8 @@
 
 FastAPI backend for the greenhouse temperature logger: receives sensor readings over HTTP, stores them in MariaDB, serves the built React frontend, and emails alerts on abnormal device resets or missed check-ins.
 
+Companion project: [temperature-logger-sensor](https://github.com/theotherjayntaylor/temperature-logger-sensor) — the ESP32-C3 firmware that uploads to this server.
+
 ## Layout
 
 ```
@@ -53,3 +55,7 @@ Expects a `greenhouse_data` MariaDB database with at least:
 - `temperature_data(approx_time, sensor_id, value)`
 - `resets(reason_id, reported_time)`
 - `sensor_id_to_name(sensor_id, sensor_name)`
+
+## License
+
+Apache License 2.0 — see [LICENSE](LICENSE).
