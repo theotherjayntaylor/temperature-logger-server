@@ -1,0 +1,15 @@
+###
+GET http://127.0.0.1:8000/api/temperatures
+
+###
+POST http://127.0.0.1:8000/api/temperatures
+Content-Type: application/json
+
+{"sensorData": [{"order": "1", "id":"TEST00119FEB1928", "value": "12.5"},{"order": "1", "id":"TEST16A687B1FF28", "value": "15.54"},{"order": "1", "id":"TEST00119E868628", "value": "16.54"},{"order": "2", "id":"TEST00119FEB1928", "value": "12.5"},{"order": "2", "id":"TEST16A687B1FF28", "value": "15.60"},{"order": "2", "id":"TEST00119E868628", "value": "16.18"},{"order": "3", "id":"TEST00119FEB1928", "value": "12.52"},{"order": "3", "id":"TEST16A687B1FF28", "value": "15.52"},{"order": "3", "id":"TEST00119E868628", "value": "16.32"},{"order": "4", "id":"TEST00119FEB1928", "value": "12.18"},{"order": "4", "id":"TEST16A687B1FF28", "value": "15.14"},{"order": "4", "id":"TEST00119E868628", "value": "16.94"}],"intervalms":"90000","lastResetReason":"0"}
+
+###
+POST http://127.0.0.1:8000/api/sensornames
+Content-Type: application/json
+
+[{"sensor1id":"sensor2Name"}, {"sensor2id":"sensor1Name"}] 
+

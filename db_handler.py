@@ -1,0 +1,244 @@
+import mariadb
+import os
+from typing import Any
+from collections import defaultdict
+from fastapi import BackgroundTasks, HTTPException
+from datetime import datetime
+import logging
+from pydantic import BaseModel
+from typing import List, Optional
+from contextlib import contextmanager
+
+from notifications import send_reset_error_notification
+
+class SensorReading(BaseModel):
+    # The device sends every field as a string; pydantic coerces them.
+    order: int
+    id: str
+    value: float
+
+
+class TemperaturePayload(BaseModel):
+    sensorData: List[SensorReading]
+    intervalms: float
+    lastResetReason: Optional[str] = None
+
+log = logging.getLogger("greenhouse")
+log.setLevel(logging.INFO)
+
+# Route it through Uvicorn's existing handler so it shows up cleanly in journalctl
+uvicorn_logger = logging.getLogger("uvicorn")
+log.handlers = uvicorn_logger.handlers
+
+DB_CONFIG = {
+    "user": os.environ.get("DB_USER"),
+    "password": os.environ.get("DB_PASSWORD"),
+    "host": "localhost",
+    "port": 3306,
+    "database": "greenhouse_data",
+}
+
+
+# Create the pool once when the application starts
+pool = mariadb.ConnectionPool(
+    pool_name="api_pool",
+    pool_size=10,  # Adjust based on expected concurrent requests
+    user=DB_CONFIG.get("user"),
+    password=DB_CONFIG.get("password"),
+    host=DB_CONFIG.get("host"),
+    port=DB_CONFIG.get("port"),
+    database=DB_CONFIG.get("database")
+)
+
+@contextmanager
+def transaction():
+    """Borrow a pooled connection; commit on success, roll back on error, always return it."""
+    conn = pool.get_connection()
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+def _run(cur, stmt: str, params: Any) -> bool:
+    """Execute one statement. Returns True if it was a bulk (executemany) call."""
+    if not isinstance(params, (list, tuple)):
+        params = (params,)
+    is_bulk = bool(params) and isinstance(params[0], (list, tuple))
+    if is_bulk:
+        cur.executemany(stmt, params)
+    else:
+        cur.execute(stmt, params)
+    return is_bulk
+
+
+def query_db(log, sql: str | list[tuple[str, Any]], params: Any = (), fetch_one: bool = False):
+    try:
+        with transaction() as conn:
+            with conn.cursor(dictionary=True) as cur:
+                # Multi-step atomic transaction
+                if isinstance(sql, list):
+                    for stmt, stmt_params in sql:
+                        _run(cur, stmt, stmt_params)
+                    return cur.rowcount
+
+                # Single statement
+                is_bulk = _run(cur, sql, params)
+                if is_bulk:
+                    return cur.rowcount
+                if sql.lstrip().upper().startswith("SELECT"):
+                    return cur.fetchone() if fetch_one else cur.fetchall()
+                return cur.lastrowid
+
+    except mariadb.PoolError as e:
+        log.error(f"Database pool exhausted: {e}")
+        raise HTTPException(status_code=503, detail="Database busy, please try again shortly.")
+
+    except mariadb.IntegrityError as e:
+        if e.errno == 1062:
+            log.warning(f"Duplicate entry conflict: {e}")
+            raise HTTPException(
+                status_code=409,
+                detail="Conflict: A record with that unique value already exists."
+            )
+        log.error(f"Database integrity error ({e.errno}): {e}")
+        raise HTTPException(status_code=400, detail="Database constraint violation.")
+
+    except mariadb.Error as e:
+        log.error(f"Database error: {e}")
+        raise HTTPException(status_code=500, detail="A database error occurred.")
+
+
+def _notify_reset(reset_reason: str, time_received: str):
+    try:
+        send_reset_error_notification(int(reset_reason), time_received)
+    except Exception:
+        log.exception("Failed to send reset notification")
+
+
+def store_temperature_data(rows, reset_reason, background_tasks: BackgroundTasks):
+    if not rows:
+        return
+    statements = [(
+        "INSERT INTO temperature_data (approx_time, sensor_id, value) "
+        "VALUES (FROM_UNIXTIME(?), ?, ?)",
+        rows,
+    )]
+    is_reset = reset_reason not in (None, "0", "8")
+    if is_reset:
+        statements.append((
+            "INSERT INTO resets (reason_id, reported_time) VALUES (?, NOW())",
+            reset_reason,
+        ))
+
+    query_db(log, statements)
+
+    if is_reset:
+        background_tasks.add_task(
+            _notify_reset, reset_reason, datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        )
+
+
+def fetch_temperatures(fromdt: datetime | None, todt: datetime | None, sensorIds: list[str] | None):
+    query = "SELECT t.*, n.sensor_name from temperature_data t LEFT OUTER JOIN sensor_id_to_name n ON t.sensor_id = n.sensor_id"
+    conditions = []
+    params = []
+    if fromdt != None and todt == None:
+        conditions.append("approx_time BETWEEN ? AND NOW()")
+        params.append(fromdt)
+
+    elif todt != None and fromdt == None:
+        conditions.append("approx_time <= ?")
+        params.append(todt)
+
+    elif todt != None and fromdt != None:
+        conditions.append("approx_time BETWEEN ? AND ?")
+        params.extend([fromdt, todt])
+    
+    if sensorIds != None and len(sensorIds) != 0:
+        placeholders = ", ".join(["?"] * len(sensorIds))
+        conditions.append(f"t.sensor_id IN ({placeholders})")
+        params.extend(sensorIds)
+
+    if conditions:
+        query += " WHERE " + " AND ".join(conditions)
+
+    return query_db(log, query, tuple(params))
+
+
+def fetch_sensors():
+    return query_db(log, "SELECT * FROM sensor_id_to_name")
+
+def upsert_sensors(payload):
+    rows: list[tuple[str, str]] = []
+    seen_names: set[str] = set()
+    seen_ids: set[str] = set()
+
+    for item in payload:
+        if len(item) != 1:
+            raise HTTPException(status_code=422, detail="Each item must be a single key-value pair.")
+        for sensor_id, sensor_name in item.items():
+            if sensor_id in seen_ids:
+                raise HTTPException(status_code=409, detail=f"Duplicate sensor ID '{sensor_id}' in payload.")
+            if sensor_name in seen_names:
+                raise HTTPException(status_code=409, detail=f"Duplicate sensor name '{sensor_name}' in payload.")
+            seen_ids.add(sensor_id)
+            seen_names.add(sensor_name)
+            rows.append((sensor_id, sensor_name))
+
+    if not rows:
+        return {"processed": 0}
+
+    # Step 1: Temporarily clear sensor_name for the sensors being updated
+    placeholders = ", ".join("?" for _ in seen_ids)
+    clear_sql = f"UPDATE sensor_id_to_name SET sensor_name = NULL WHERE sensor_id IN ({placeholders})"
+
+    # Step 2: Insert new sensors or assign the final names to existing ones
+    upsert_sql = """
+        INSERT INTO sensor_id_to_name (sensor_id, sensor_name)
+        VALUES (?, ?)
+        ON DUPLICATE KEY UPDATE
+            sensor_name = VALUES(sensor_name)
+    """
+    # Both run inside one atomic transaction
+    affected = query_db(log, [
+        (clear_sql, tuple(seen_ids)),
+        (upsert_sql, rows)
+    ])
+
+    return {"status": "success", "processed": len(rows), "affected_rows": affected}
+
+def assign_poll_indexes(readings):
+    """Return a poll index (0 = earliest) for each reading, in the same order as `readings`.
+
+    Normally the "order" field is the poll index. But if the same (order, id) pair
+    shows up more than once, "order" can't be a poll index (e.g. it's really a
+    per-sensor slot number), so fall back to numbering each sensor's readings in
+    the sequence they arrive.
+    """
+    pairs = [(r.order, r.id) for r in readings]
+    if len(set(pairs)) == len(pairs):
+        return [r.order for r in readings]
+
+    seen = defaultdict(int)
+    indexes = []
+    for r in readings:
+        indexes.append(seen[r.id])
+        seen[r.id] += 1
+    return indexes
+
+
+def build_rows(payload: TemperaturePayload, now: float):
+    """Return [(approx_time, sensor_id, value)]. The newest poll is stamped `now`;
+    each earlier poll is `intervalms` further back."""
+    interval_s = payload.intervalms / 1000.0
+    indexes = assign_poll_indexes(payload.sensorData)
+    newest = max(indexes) if indexes else 0
+    return [
+        (int(round(now - (newest - idx) * interval_s)), r.id, r.value)
+        for r, idx in zip(payload.sensorData, indexes)
+    ]
