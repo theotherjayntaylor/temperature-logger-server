@@ -1,5 +1,4 @@
 import mariadb
-import os
 from typing import Any
 from collections import defaultdict
 from fastapi import BackgroundTasks, HTTPException
@@ -8,8 +7,8 @@ import logging
 from pydantic import BaseModel
 from typing import List, Optional
 from contextlib import contextmanager
-
-from notifications import send_reset_error_notification
+from .db_config import get_db_config
+from .notifications import send_reset_error_notification
 
 class SensorReading(BaseModel):
     # The device sends every field as a string; pydantic coerces them.
@@ -30,14 +29,8 @@ log.setLevel(logging.INFO)
 uvicorn_logger = logging.getLogger("uvicorn")
 log.handlers = uvicorn_logger.handlers
 
-DB_CONFIG = {
-    "user": os.environ.get("DB_USER"),
-    "password": os.environ.get("DB_PASSWORD"),
-    "host": "localhost",
-    "port": 3306,
-    "database": "greenhouse_data",
-}
 
+DB_CONFIG = get_db_config()
 
 # Create the pool once when the application starts
 pool = mariadb.ConnectionPool(

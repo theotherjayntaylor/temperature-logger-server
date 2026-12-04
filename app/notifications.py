@@ -7,7 +7,7 @@ import os
 import smtplib
 from email.message import EmailMessage
 from datetime import datetime
-from reset_reasons import get_reset_from_code
+from .reset_reasons import get_reset_from_code
 
 def send_gmail(subject: str, body: str) -> None:
     

@@ -6,7 +6,7 @@ ENV/
 env.bak/
 venv.bak/
 .vscode/
-tmp/
+var/
 
 # Environment variables (secrets/API keys)
 .env

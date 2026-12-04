@@ -9,7 +9,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from db_handler import TemperaturePayload, build_rows, store_temperature_data, fetch_temperatures, fetch_sensors , upsert_sensors
+from .db import TemperaturePayload, build_rows, store_temperature_data, fetch_temperatures, fetch_sensors, upsert_sensors
 
 app = FastAPI()
 

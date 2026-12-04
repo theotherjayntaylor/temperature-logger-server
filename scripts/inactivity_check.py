@@ -1,23 +1,34 @@
-from datetime import datetime, timedelta
 import os
+import sys
+from datetime import datetime, timedelta
+from pathlib import Path
+
 import mariadb
 from dotenv import load_dotenv
-from pathlib import Path
-load_dotenv()
 
-from notifications import send_missed_data_notification
+# Lives in scripts/, one level below the repo root; add the root so `app` is importable
+# regardless of the caller's cwd (cron jobs typically don't run from this directory).
+REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT))
+
+load_dotenv(REPO_ROOT / ".env")
+
+from app.db_config import get_db_config
+from app.notifications import send_missed_data_notification
 
 INACTIVITY_HOURS = 4
-ALERT_STATE_FILE = Path(__file__).parent / "tmp" / "db_inactivity_alerted.flag"
+ALERT_STATE_FILE = REPO_ROOT / "var" / "db_inactivity_alerted.flag"
+
+DB_CONFIG = get_db_config()
 
 
 def get_last_activity_time() -> datetime | None:
     conn = mariadb.connect(
-        user=os.environ.get("DB_USER"),
-        password=os.environ.get("DB_PASSWORD"),
-        host="localhost",
-        port=3306,
-        database="greenhouse_data",
+        user=DB_CONFIG.get("user"),
+        password=DB_CONFIG.get("password"),
+        host=DB_CONFIG.get("host"),
+        port=DB_CONFIG.get("port"),
+        database=DB_CONFIG.get("database")
     )
     cursor = conn.cursor()
     try:
@@ -44,7 +55,7 @@ def check_inactivity():
         if not os.path.exists(ALERT_STATE_FILE):
             print(f"No activity since {last_time}. Triggering action!")
             send_missed_data_notification(last_time)
-
+            ALERT_STATE_FILE.parent.mkdir(exist_ok=True)
             open(ALERT_STATE_FILE, "w").close()
     else:
         if os.path.exists(ALERT_STATE_FILE):
