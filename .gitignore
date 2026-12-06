@@ -17,3 +17,4 @@ var/
 __pycache__/
 *.py[cod]
 *$py.class
+gcm-diagnose.log
