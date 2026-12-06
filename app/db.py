@@ -121,8 +121,11 @@ def store_temperature_data(rows, reset_reason, background_tasks: BackgroundTasks
         "VALUES (FROM_UNIXTIME(?), ?, ?)",
         rows,
     )]
-    is_reset = reset_reason not in (None, "0", "1", "8")
-    if is_reset:
+
+    is_loggable_reset = reset_reason != None
+    is_notifyable_reset = reset_reason not in (None, "0", "1", "8")
+
+    if is_loggable_reset:
         statements.append((
             "INSERT INTO resets (reason_id, reported_time) VALUES (?, NOW())",
             reset_reason,
@@ -130,7 +133,7 @@ def store_temperature_data(rows, reset_reason, background_tasks: BackgroundTasks
 
     query_db(log, statements)
 
-    if is_reset:
+    if is_notifyable_reset:
         background_tasks.add_task(
             _notify_reset, reset_reason, datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         )
