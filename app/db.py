@@ -121,7 +121,7 @@ def store_temperature_data(rows, reset_reason, background_tasks: BackgroundTasks
         "VALUES (FROM_UNIXTIME(?), ?, ?)",
         rows,
     )]
-    is_reset = reset_reason not in (None, "0", "8")
+    is_reset = reset_reason not in (None, "1", "8")
     if is_reset:
         statements.append((
             "INSERT INTO resets (reason_id, reported_time) VALUES (?, NOW())",
