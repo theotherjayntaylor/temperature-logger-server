@@ -160,6 +160,8 @@ def fetch_temperatures(fromdt: datetime | None, todt: datetime | None, sensorIds
     if conditions:
         query += " WHERE " + " AND ".join(conditions)
 
+    query += " ORDER BY t.approx_time ASC, t.sensor_id ASC"
+
     return query_db(log, query, tuple(params))
 
 
