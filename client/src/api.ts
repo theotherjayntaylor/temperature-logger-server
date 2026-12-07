@@ -60,3 +60,13 @@ export interface WeeklyExtreme {
 export function fetchWeeklyExtremes(sensorId: string): Promise<WeeklyExtreme[]> {
   return getJson(`/api/temperatures/weekly?${new URLSearchParams({ sensor_id: sensorId })}`)
 }
+
+export interface ResetEntry {
+  reason_id: number
+  reported_time: string
+  reason_text: string
+}
+
+export function fetchResets(): Promise<ResetEntry[]> {
+  return getJson('/api/resets')
+}
