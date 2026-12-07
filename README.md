@@ -46,6 +46,8 @@ The VS Code "Python Debugger: FastAPI" launch config does the same.
 
 Source lives in `client/` (React + TypeScript + Vite + MUI); the backend only serves the **built** output from `frontend/` (see `app/main.py`), which isn't checked in and isn't produced automatically.
 
+Requires Node.js `^20.19.0` or `>=22.12.0` (see `client/package.json`'s `engines` field) — Vite 8's minimum. On Debian/Raspberry Pi OS, the distro's own `nodejs` package may be too old; use [NodeSource](https://github.com/nodesource/distributions) for a current LTS if so.
+
 Install dependencies once:
 
 ```powershell
