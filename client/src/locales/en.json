@@ -1,0 +1,58 @@
+{
+  "app": {
+    "title": "Sprout Watch"
+  },
+  "nav": {
+    "openMenu": "Open navigation menu",
+    "temperatures": "Temperatures",
+    "yearlyTrend": "Yearly Trend",
+    "sensorNames": "Sensor Names",
+    "resetHistory": "Reset History"
+  },
+  "temperatures": {
+    "heading": "Temperatures",
+    "last30Days": "Last 30 days",
+    "last3Months": "Last 3 months",
+    "exportCsv": "Export CSV",
+    "from": "From",
+    "to": "To",
+    "sensorsLabel": "Sensors (all if empty)",
+    "sensorPlaceholder": "Sensor",
+    "loadError": "Failed to load temperature data.",
+    "noData": "No data for the selected filters."
+  },
+  "yearlyTrend": {
+    "heading": "Yearly Trend",
+    "sensorLabel": "Sensor",
+    "loadError": "Failed to load weekly high/low data.",
+    "noData": "No data for the selected sensor.",
+    "weeklyHigh": "Weekly high",
+    "weeklyLow": "Weekly low",
+    "weekOf": "Week of {{date}}"
+  },
+  "sensorNames": {
+    "heading": "Sensor Names",
+    "cancel": "Cancel",
+    "saveAll": "Save All",
+    "loadError": "Failed to load sensors.",
+    "saveError": "Failed to save sensor names.",
+    "sensorIdColumn": "Sensor ID",
+    "nameColumn": "Name",
+    "unnamedPlaceholder": "(unnamed)"
+  },
+  "resets": {
+    "heading": "Reset History",
+    "reasonLabel": "Reason",
+    "allReasons": "All reasons",
+    "loadError": "Failed to load reset history.",
+    "noData": "No resets to show.",
+    "timeColumn": "Time",
+    "reasonColumn": "Reason",
+    "criticalSummary_one": "{{count}} critical reset out of {{total}} total.",
+    "criticalSummary_other": "{{count}} critical resets out of {{total}} total.",
+    "warningSummary_one": "{{count}} reset needs a closer look out of {{total}} total.",
+    "warningSummary_other": "{{count}} resets need a closer look out of {{total}} total.",
+    "allNonCritical_one": "All {{count}} reset is non-critical.",
+    "allNonCritical_other": "All {{count}} resets are non-critical."
+  }
+}
