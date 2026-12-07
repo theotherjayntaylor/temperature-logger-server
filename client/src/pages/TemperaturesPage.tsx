@@ -3,7 +3,7 @@ import { Alert, Autocomplete, Button, Paper, Stack, TextField, Typography } from
 import { DateTimePicker } from '@mui/x-date-pickers'
 import { useQuery } from '@tanstack/react-query'
 import { format, subDays, subMonths } from 'date-fns'
-import { useSearchParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import {
   CartesianGrid,
   Legend,
@@ -14,19 +14,23 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { fetchSensorNames, fetchTemperatures, type TemperatureRow } from '../api'
+import { fetchSensorNames, fetchTemperatures, type SensorName, type TemperatureRow } from '../api'
 import { downloadCsv } from '../csv'
+import { useUrlParams } from '../hooks/useUrlParams'
+import {
+  CHART_BORDER_COLOR,
+  CHART_COLORS,
+  CHART_GRID_COLOR,
+  CHART_SURFACE_COLOR,
+  CHART_TEXT_COLOR,
+} from '../theme'
 
-const LINE_COLORS = [
-  '#2e7d32',
-  '#1565c0',
-  '#c62828',
-  '#ef6c00',
-  '#6a1b9a',
-  '#00838f',
-  '#9e9d24',
-  '#4e342e',
-]
+// Last-used filters, so leaving and coming back (or relaunching the app)
+// restores them instead of always landing on the last-30-days default.
+const FILTERS_STORAGE_KEY = 'temperaturesFilters'
+
+const EMPTY_SENSORS: SensorName[] = []
+const EMPTY_ROWS: TemperatureRow[] = []
 
 function pivotRows(rows: TemperatureRow[]) {
   const byTime = new Map<string, Record<string, number | string>>()
@@ -39,18 +43,32 @@ function pivotRows(rows: TemperatureRow[]) {
 }
 
 export function TemperaturesPage() {
-  const [searchParams, setSearchParams] = useSearchParams()
+  const { t } = useTranslation()
+  const [searchParams, updateParams] = useUrlParams()
 
-  const rangeParam = searchParams.get('range')
-  const fromParam = searchParams.get('from')
-  const toParam = searchParams.get('to')
+  // If the URL has no filters yet (first visit, or a fresh relaunch), fall
+  // back to the last-saved filters from localStorage, or the last-30-days
+  // default - computed synchronously so the very first data fetch already
+  // uses the right filters instead of briefly fetching everything unfiltered.
+  const effectiveParams = useMemo(() => {
+    if (searchParams.toString() !== '') return searchParams
+    const saved = localStorage.getItem(FILTERS_STORAGE_KEY)
+    return new URLSearchParams(saved ?? 'range=last30days')
+  }, [searchParams])
 
-  // A named range (e.g. "last30days") is resolved relative to now, each time it's read,
-  // rather than frozen into from/to timestamps - so the link always means "the last 30
-  // days as of whenever it's opened." An explicit from/to (set by editing a date field)
-  // takes over once the user picks a specific point in time.
+  const rangeParam = effectiveParams.get('range')
+  const fromParam = effectiveParams.get('from')
+  const toParam = effectiveParams.get('to')
+
+  // A named range (e.g. "last30days") is resolved relative to "now" whenever
+  // this memo recomputes (on a param change or remount) - so the link means
+  // "the last 30 days as of whenever it was last opened or changed," not a
+  // timestamp frozen at some earlier moment. An explicit from/to (set by
+  // editing a date field) takes over once the user picks a specific point in time.
   const { from, to } = useMemo(() => {
+    // eslint-disable-next-line react/purity -- intentional: "now" is resolved fresh each time this recomputes, see comment above
     if (rangeParam === 'last30days') return { from: subDays(new Date(), 30), to: null as Date | null }
+    // eslint-disable-next-line react/purity -- intentional, same as above
     if (rangeParam === 'last3months') return { from: subMonths(new Date(), 3), to: null as Date | null }
     return {
       from: fromParam ? new Date(fromParam) : null,
@@ -59,56 +77,33 @@ export function TemperaturesPage() {
   }, [rangeParam, fromParam, toParam])
 
   const selectedSensorIds = useMemo(() => {
-    const value = searchParams.get('sensors')
+    const value = effectiveParams.get('sensors')
     return value ? value.split(',').filter(Boolean) : []
-  }, [searchParams])
+  }, [effectiveParams])
 
-  const updateParams = useCallback(
-    (patch: { range?: string | null; from?: Date | null; to?: Date | null; sensors?: string[] }) => {
-      setSearchParams(
-        (prev) => {
-          const next = new URLSearchParams(prev)
-          if ('range' in patch) {
-            if (patch.range) next.set('range', patch.range)
-            else next.delete('range')
-          }
-          if ('from' in patch) {
-            if (patch.from) next.set('from', patch.from.toISOString())
-            else next.delete('from')
-          }
-          if ('to' in patch) {
-            if (patch.to) next.set('to', patch.to.toISOString())
-            else next.delete('to')
-          }
-          if ('sensors' in patch) {
-            if (patch.sensors && patch.sensors.length > 0) next.set('sensors', patch.sensors.join(','))
-            else next.delete('sensors')
-          }
-          return next
-        },
-        { replace: true },
-      )
-    },
-    [setSearchParams],
-  )
-
-  // Land on the page with no filters at all -> default to the last-30-days view.
+  // Reflect the effective filters into the URL once, so a bookmark or share
+  // link captures them instead of staying blank.
   useEffect(() => {
-    if (!searchParams.get('range') && !searchParams.get('from') && !searchParams.get('to')) {
-      updateParams({ range: 'last30days' })
+    if (searchParams.toString() === '' && effectiveParams.toString() !== '') {
+      updateParams(Object.fromEntries(effectiveParams))
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [searchParams, effectiveParams, updateParams])
+
+  // Keep the last-used filters in sync so they survive a reload or relaunch.
+  useEffect(() => {
+    if (searchParams.toString() === '') return
+    localStorage.setItem(FILTERS_STORAGE_KEY, searchParams.toString())
+  }, [searchParams])
 
   // Editing one field drops the named range, but the other field's currently resolved
   // value (even if it only came from that range) is kept as an explicit param, so e.g.
   // changing "To" after clicking "Last 30 days" doesn't also lose the "From" it set.
   const setFrom = useCallback(
-    (value: Date | null) => updateParams({ range: null, from: value, to }),
+    (value: Date | null) => updateParams({ range: null, from: value?.toISOString() ?? null, to: to?.toISOString() ?? null }),
     [updateParams, to],
   )
   const setTo = useCallback(
-    (value: Date | null) => updateParams({ range: null, to: value, from }),
+    (value: Date | null) => updateParams({ range: null, to: value?.toISOString() ?? null, from: from?.toISOString() ?? null }),
     [updateParams, from],
   )
   const setSelectedSensorIds = useCallback(
@@ -133,13 +128,20 @@ export function TemperaturesPage() {
     queryFn: () => fetchTemperatures({ from, to, sensorIds: selectedSensorIds }),
   })
 
-  const sensorOptions = sensorNamesQuery.data ?? []
+  const sensorOptions = sensorNamesQuery.data ?? EMPTY_SENSORS
   const nameForSensor = useMemo(() => {
     const map = new Map(sensorOptions.map((s) => [s.sensor_id, s.sensor_name]))
     return (sensorId: string) => map.get(sensorId) ?? sensorId
   }, [sensorOptions])
 
-  const rows = temperaturesQuery.data ?? []
+  // Keyed by each sensor's stable position in the full sensor list, so a
+  // series keeps its color as the "Sensors" filter changes which ones show.
+  const colorForSensor = useMemo(() => {
+    const map = new Map(sensorOptions.map((s, index) => [s.sensor_id, CHART_COLORS[index % CHART_COLORS.length]]))
+    return (sensorId: string) => map.get(sensorId) ?? CHART_COLORS[0]
+  }, [sensorOptions])
+
+  const rows = temperaturesQuery.data ?? EMPTY_ROWS
   const chartData = useMemo(() => pivotRows(rows), [rows])
   const sensorIdsInData = useMemo(
     () => Array.from(new Set(rows.map((r) => r.sensor_id))),
@@ -154,7 +156,7 @@ export function TemperaturesPage() {
 
   return (
     <Stack spacing={3}>
-      <Typography variant="h5">Temperatures</Typography>
+      <Typography variant="h5">{t('temperatures.heading')}</Typography>
 
       <Paper sx={{ p: 2 }}>
         <Stack spacing={2}>
@@ -165,23 +167,23 @@ export function TemperaturesPage() {
                 variant={rangeParam === 'last30days' ? 'contained' : 'outlined'}
                 onClick={() => applyPreset('last30days')}
               >
-                Last 30 days
+                {t('temperatures.last30Days')}
               </Button>
               <Button
                 size="small"
                 variant={rangeParam === 'last3months' ? 'contained' : 'outlined'}
                 onClick={() => applyPreset('last3months')}
               >
-                Last 3 months
+                {t('temperatures.last3Months')}
               </Button>
             </Stack>
             <Button size="small" variant="outlined" onClick={handleExport} disabled={rows.length === 0}>
-              Export CSV
+              {t('temperatures.exportCsv')}
             </Button>
           </Stack>
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+          <Stack direction="row" spacing={2} useFlexGap sx={{ flexWrap: 'wrap' }}>
             <DateTimePicker
-              label="From"
+              label={t('temperatures.from')}
               value={from}
               onChange={setFrom}
               maxDateTime={to ?? undefined}
@@ -189,7 +191,7 @@ export function TemperaturesPage() {
               sx={{ minWidth: 220 }}
             />
             <DateTimePicker
-              label="To"
+              label={t('temperatures.to')}
               value={to}
               onChange={setTo}
               minDateTime={from ?? undefined}
@@ -204,7 +206,7 @@ export function TemperaturesPage() {
               value={selectedSensorIds}
               onChange={(_, value) => setSelectedSensorIds(value)}
               renderInput={(params) => (
-                <TextField {...params} label="Sensors (all if empty)" placeholder="Sensor" />
+                <TextField {...params} label={t('temperatures.sensorsLabel')} placeholder={t('temperatures.sensorPlaceholder')} />
               )}
             />
           </Stack>
@@ -212,30 +214,38 @@ export function TemperaturesPage() {
       </Paper>
 
       {temperaturesQuery.isError && (
-        <Alert severity="error">Failed to load temperature data.</Alert>
+        <Alert severity="error">{t('temperatures.loadError')}</Alert>
+      )}
+      {temperaturesQuery.isSuccess && rows.length === 0 && (
+        <Alert severity="info">{t('temperatures.noData')}</Alert>
       )}
 
       <Paper sx={{ p: 2, height: 440 }}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={chartData}>
-            <CartesianGrid strokeDasharray="3 3" />
+            <CartesianGrid strokeDasharray="3 3" stroke={CHART_GRID_COLOR} />
             <XAxis
               dataKey="approx_time"
               tickFormatter={(value: string) => format(new Date(value), 'MMM d, HH:mm')}
               minTickGap={40}
+              tick={{ fill: CHART_TEXT_COLOR }}
+              stroke={CHART_GRID_COLOR}
             />
-            <YAxis unit="°C" />
+            <YAxis unit="°C" tick={{ fill: CHART_TEXT_COLOR }} stroke={CHART_GRID_COLOR} />
             <Tooltip
               labelFormatter={(label) => format(new Date(String(label)), 'PPpp')}
               formatter={(value, name) => [`${value}°C`, nameForSensor(String(name))]}
+              contentStyle={{ backgroundColor: CHART_SURFACE_COLOR, border: `1px solid ${CHART_BORDER_COLOR}` }}
+              labelStyle={{ color: CHART_TEXT_COLOR }}
             />
-            <Legend formatter={(sensorId) => nameForSensor(String(sensorId))} />
-            {sensorIdsInData.map((sensorId, index) => (
+            <Legend formatter={(sensorId) => nameForSensor(String(sensorId))} wrapperStyle={{ color: CHART_TEXT_COLOR }} />
+            {sensorIdsInData.map((sensorId) => (
               <Line
                 key={sensorId}
                 type="monotone"
                 dataKey={sensorId}
-                stroke={LINE_COLORS[index % LINE_COLORS.length]}
+                stroke={colorForSensor(sensorId)}
+                strokeWidth={2}
                 dot={false}
                 connectNulls
               />

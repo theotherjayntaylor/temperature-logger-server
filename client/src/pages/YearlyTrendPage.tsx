@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { Alert, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material'
 import { useQuery } from '@tanstack/react-query'
 import { format } from 'date-fns'
-import { useSearchParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import {
   CartesianGrid,
   Legend,
@@ -13,17 +13,28 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { fetchSensorNames, fetchWeeklyExtremes } from '../api'
+import { fetchSensorNames, fetchWeeklyExtremes, type SensorName } from '../api'
+import { useUrlParams } from '../hooks/useUrlParams'
+import {
+  CHART_BORDER_COLOR,
+  CHART_GRID_COLOR,
+  CHART_SURFACE_COLOR,
+  CHART_TEXT_COLOR,
+  DIVERGING_COLORS,
+} from '../theme'
+
+const EMPTY_SENSORS: SensorName[] = []
 
 export function YearlyTrendPage() {
-  const [searchParams, setSearchParams] = useSearchParams()
+  const { t } = useTranslation()
+  const [searchParams, updateParams] = useUrlParams()
   const selectedSensorId = searchParams.get('sensor') ?? ''
 
   const sensorNamesQuery = useQuery({
     queryKey: ['sensorNames'],
     queryFn: fetchSensorNames,
   })
-  const sensorOptions = sensorNamesQuery.data ?? []
+  const sensorOptions = sensorNamesQuery.data ?? EMPTY_SENSORS
   const nameForSensor = useMemo(() => {
     const map = new Map(sensorOptions.map((s) => [s.sensor_id, s.sensor_name]))
     return (sensorId: string) => map.get(sensorId) ?? sensorId
@@ -32,14 +43,7 @@ export function YearlyTrendPage() {
   // Default to the first known sensor once the list loads, if none is selected yet.
   useEffect(() => {
     if (!searchParams.get('sensor') && sensorOptions.length > 0) {
-      setSearchParams(
-        (prev) => {
-          const next = new URLSearchParams(prev)
-          next.set('sensor', sensorOptions[0].sensor_id)
-          return next
-        },
-        { replace: true },
-      )
+      updateParams({ sensor: sensorOptions[0].sensor_id })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sensorOptions])
@@ -54,23 +58,14 @@ export function YearlyTrendPage() {
 
   return (
     <Stack spacing={3}>
-      <Typography variant="h5">Yearly Trend</Typography>
+      <Typography variant="h5">{t('yearlyTrend.heading')}</Typography>
 
       <Paper sx={{ p: 2 }}>
         <TextField
           select
-          label="Sensor"
+          label={t('yearlyTrend.sensorLabel')}
           value={selectedSensorId}
-          onChange={(e) =>
-            setSearchParams(
-              (prev) => {
-                const next = new URLSearchParams(prev)
-                next.set('sensor', e.target.value)
-                return next
-              },
-              { replace: true },
-            )
-          }
+          onChange={(e) => updateParams({ sensor: e.target.value })}
           sx={{ minWidth: 280 }}
         >
           {sensorOptions.map((s) => (
@@ -82,26 +77,33 @@ export function YearlyTrendPage() {
       </Paper>
 
       {weeklyQuery.isError && (
-        <Alert severity="error">Failed to load weekly high/low data.</Alert>
+        <Alert severity="error">{t('yearlyTrend.loadError')}</Alert>
+      )}
+      {weeklyQuery.isSuccess && chartData.length === 0 && (
+        <Alert severity="info">{t('yearlyTrend.noData')}</Alert>
       )}
 
       <Paper sx={{ p: 2, height: 440 }}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={chartData}>
-            <CartesianGrid strokeDasharray="3 3" />
+            <CartesianGrid strokeDasharray="3 3" stroke={CHART_GRID_COLOR} />
             <XAxis
               dataKey="week_start"
               tickFormatter={(value: string) => format(new Date(value), 'MMM d')}
               minTickGap={40}
+              tick={{ fill: CHART_TEXT_COLOR }}
+              stroke={CHART_GRID_COLOR}
             />
-            <YAxis unit="°C" />
+            <YAxis unit="°C" tick={{ fill: CHART_TEXT_COLOR }} stroke={CHART_GRID_COLOR} />
             <Tooltip
-              labelFormatter={(label) => `Week of ${format(new Date(String(label)), 'PP')}`}
+              labelFormatter={(label) => t('yearlyTrend.weekOf', { date: format(new Date(String(label)), 'PP') })}
               formatter={(value) => `${value}°C`}
+              contentStyle={{ backgroundColor: CHART_SURFACE_COLOR, border: `1px solid ${CHART_BORDER_COLOR}` }}
+              labelStyle={{ color: CHART_TEXT_COLOR }}
             />
-            <Legend />
-            <Line type="monotone" dataKey="high" name="Weekly high" stroke="#c62828" dot={false} />
-            <Line type="monotone" dataKey="low" name="Weekly low" stroke="#1565c0" dot={false} />
+            <Legend wrapperStyle={{ color: CHART_TEXT_COLOR }} />
+            <Line type="monotone" dataKey="high" name={t('yearlyTrend.weeklyHigh')} stroke={DIVERGING_COLORS.high} strokeWidth={2} dot={false} />
+            <Line type="monotone" dataKey="low" name={t('yearlyTrend.weeklyLow')} stroke={DIVERGING_COLORS.low} strokeWidth={2} dot={false} />
           </LineChart>
         </ResponsiveContainer>
       </Paper>
