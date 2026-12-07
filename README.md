@@ -16,6 +16,7 @@ app/                  FastAPI application package
 scripts/
   inactivity_check.py  Standalone script; checks for missed data, meant to run on a schedule (cron)
 frontend/              Built React app (deploy artifact, not source - populated separately)
+client/                React/TypeScript frontend source (Vite + MUI)
 var/                   Runtime state (gitignored); currently just the inactivity alert flag file
 ```
 
@@ -38,6 +39,23 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
 The VS Code "Python Debugger: FastAPI" launch config does the same.
+
+## Frontend development
+
+With the API running (above), from `client/`:
+
+```powershell
+npm install
+npm run dev
+```
+
+This starts Vite's dev server with `/api` proxied to the FastAPI backend at `127.0.0.1:8000`. To produce the build that `main.py` serves:
+
+```powershell
+npm run build
+```
+
+This outputs straight into `../frontend`.
 
 ## Running the inactivity check
 
