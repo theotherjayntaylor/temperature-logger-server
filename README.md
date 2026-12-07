@@ -16,7 +16,8 @@ app/                  FastAPI application package
 scripts/
   inactivity_check.py  Standalone script; checks for missed data, meant to run on a schedule (cron)
 frontend/              Built React app (deploy artifact, not source - populated separately)
-client/                React/TypeScript frontend source (Vite + MUI)
+db/
+  schema.sql           Authoritative DB schema dump (no data)
 var/                   Runtime state (gitignored); currently just the inactivity alert flag file
 ```
 
@@ -28,7 +29,7 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-Copy `.env.example` to `.env` and fill in real values (DB credentials, Gmail app password, alert recipient).
+Copy `.env.example` to `.env` and fill in real values (DB credentials, SMTP password, alert recipient).
 
 ## Running the API
 
@@ -39,23 +40,6 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
 The VS Code "Python Debugger: FastAPI" launch config does the same.
-
-## Frontend development
-
-With the API running (above), from `client/`:
-
-```powershell
-npm install
-npm run dev
-```
-
-This starts Vite's dev server with `/api` proxied to the FastAPI backend at `127.0.0.1:8000`. To produce the build that `main.py` serves:
-
-```powershell
-npm run build
-```
-
-This outputs straight into `../frontend`.
 
 ## Running the inactivity check
 
@@ -69,10 +53,14 @@ It resolves the repo root and loads `.env` from `__file__`, so it can be invoked
 
 ## Database
 
-Expects a `greenhouse_data` MariaDB database with at least:
-- `temperature_data(approx_time, sensor_id, value)`
-- `resets(reason_id, reported_time)`
-- `sensor_id_to_name(sensor_id, sensor_name)`
+Expects a `greenhouse_data` MariaDB database. `db/schema.sql` is a schema-only dump (no data) and the authoritative reference for its tables, columns, and types; to create a fresh database from it:
+
+```powershell
+mariadb -u root -p -e "CREATE DATABASE greenhouse_data"
+mariadb -u root -p greenhouse_data < db/schema.sql
+```
+
+Regenerate it (`mariadb-dump --no-data greenhouse_data > db/schema.sql`) whenever the schema changes, and commit the update alongside whatever code change prompted it.
 
 ## License
 

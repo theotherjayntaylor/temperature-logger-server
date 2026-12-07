@@ -10,7 +10,7 @@ from pathlib import Path
 
 load_dotenv()
 
-from .db import TemperaturePayload, build_rows, store_temperature_data, fetch_temperatures, fetch_sensors, upsert_sensors, fetch_resets, SensorNameUpdate
+from .db import TemperaturePayload, build_rows, store_temperature_data, fetch_temperatures, fetch_sensors, upsert_sensors, fetch_resets, fetch_weekly_extremes, SensorNameUpdate
 
 app = FastAPI()
 
@@ -49,6 +49,11 @@ def update_sensor_names(payload: List[SensorNameUpdate]):
 @app.get("/api/resets")
 def get_resets():
     return fetch_resets()
+
+
+@app.get("/api/temperatures/weekly")
+def get_weekly_extremes(sensor_id: str):
+    return fetch_weekly_extremes(sensor_id)
 
 # 2. Serve Compiled React Assets (JS, CSS, Images)
 FRONTEND_DIR = str(Path(__file__).resolve().parent.parent / "frontend")

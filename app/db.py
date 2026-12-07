@@ -174,8 +174,32 @@ def fetch_temperatures(fromdt: datetime | None, todt: datetime | None, sensorIds
     return query_db(log, query, tuple(params))
 
 
+def fetch_weekly_extremes(sensor_id: str):
+    """Weekly low/high for one sensor over the trailing 52 weeks, oldest week first."""
+    return query_db(log, (
+        "SELECT YEARWEEK(approx_time, 3) AS year_week, "
+        "MIN(approx_time) AS week_start, "
+        "MIN(value) AS low, "
+        "MAX(value) AS high "
+        "FROM temperature_data "
+        "WHERE sensor_id = ? AND approx_time >= DATE_SUB(NOW(), INTERVAL 52 WEEK) "
+        "GROUP BY YEARWEEK(approx_time, 3) "
+        "ORDER BY year_week ASC"
+    ), (sensor_id,))
+
+
 def fetch_sensors():
-    return query_db(log, "SELECT * FROM sensor_id_to_name")
+    """Every sensor that has ever reported data, with its name if one's been set.
+
+    sensor_id_to_name only gets a row once a sensor is explicitly named, so it's
+    driven off temperature_data (the actual source of truth for which sensors exist).
+    """
+    return query_db(log, (
+        "SELECT DISTINCT t.sensor_id, n.sensor_name "
+        "FROM temperature_data t "
+        "LEFT JOIN sensor_id_to_name n ON t.sensor_id = n.sensor_id "
+        "ORDER BY t.sensor_id"
+    ))
 
 
 def fetch_resets():
