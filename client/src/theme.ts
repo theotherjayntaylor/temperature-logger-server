@@ -1,5 +1,8 @@
 import { createTheme } from '@mui/material/styles'
 import type { Localization } from '@mui/material/locale'
+// Side-effect import: augments MUI's Components<Theme> type with the date
+// pickers' own component keys (e.g. MuiPickersOutlinedInput) used below.
+import '@mui/x-date-pickers/themeAugmentation'
 
 // Fixed-order categorical palette (dark-surface steps) for multi-series
 // charts. Assign by each sensor's stable position in the full sensor list

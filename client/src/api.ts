@@ -62,24 +62,25 @@ export function fetchWeeklyExtremes(sensorId: string): Promise<WeeklyExtreme[]> 
 }
 
 // Mirrors the ESP-IDF reset reasons in app/reset_reasons.py.
-export enum ResetReason {
-  Unknown = 0,
-  PowerOn = 1,
-  ExternalPin = 2,
-  Software = 3,
-  Panic = 4,
-  IntWatchdog = 5,
-  TaskWatchdog = 6,
-  Watchdog = 7,
-  DeepSleep = 8,
-  Brownout = 9,
-  Sdio = 10,
-  Usb = 11,
-  Jtag = 12,
-  Efuse = 13,
-  PowerGlitch = 14,
-  CpuLockup = 15,
-}
+export const ResetReason = {
+  Unknown: 0,
+  PowerOn: 1,
+  ExternalPin: 2,
+  Software: 3,
+  Panic: 4,
+  IntWatchdog: 5,
+  TaskWatchdog: 6,
+  Watchdog: 7,
+  DeepSleep: 8,
+  Brownout: 9,
+  Sdio: 10,
+  Usb: 11,
+  Jtag: 12,
+  Efuse: 13,
+  PowerGlitch: 14,
+  CpuLockup: 15,
+} as const
+export type ResetReason = (typeof ResetReason)[keyof typeof ResetReason]
 
 export interface ResetEntry {
   reason_id: ResetReason

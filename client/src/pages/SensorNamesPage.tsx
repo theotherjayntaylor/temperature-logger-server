@@ -35,7 +35,9 @@ export function SensorNamesPage() {
   // Edits that are actually worth sending: non-empty and different from the
   // server's current value. Submitted together in one request so a swap (A
   // takes B's old name and vice versa) round-trips as a single transaction.
-  const pendingUpdates: SensorName[] = sensors
+  // Narrower than SensorName: an edit always has a real (non-null) name,
+  // since trimming to empty drops the edit instead of submitting it.
+  const pendingUpdates: { sensor_id: string; sensor_name: string }[] = sensors
     .map((s) => {
       const edited = edits[s.sensor_id]
       if (edited === undefined) return null
@@ -43,7 +45,7 @@ export function SensorNamesPage() {
       if (trimmed === '' || trimmed === (s.sensor_name ?? '')) return null
       return { sensor_id: s.sensor_id, sensor_name: trimmed }
     })
-    .filter((update): update is SensorName => update !== null)
+    .filter((update): update is { sensor_id: string; sensor_name: string } => update !== null)
 
   const saveMutation = useMutation({
     mutationFn: (updates: SensorName[]) => updateSensorNames(updates),
