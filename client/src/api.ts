@@ -22,6 +22,17 @@ export function fetchSensorNames(): Promise<SensorName[]> {
   return getJson('/api/sensornames')
 }
 
+export async function updateSensorNames(updates: SensorName[]): Promise<void> {
+  const res = await fetch('/api/sensornames', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(updates),
+  })
+  if (!res.ok) {
+    throw new Error(`Failed to save sensor name: ${res.status} ${res.statusText}`)
+  }
+}
+
 export interface TemperatureFilters {
   from?: Date | null
   to?: Date | null

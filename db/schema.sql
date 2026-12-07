@@ -37,8 +37,10 @@ DROP TABLE IF EXISTS `sensor_id_to_name`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `sensor_id_to_name` (
-  `sensor_id` varchar(16) DEFAULT NULL,
-  `sensor_name` varchar(50) DEFAULT NULL
+  `sensor_id` varchar(16) NOT NULL,
+  `sensor_name` varchar(50) DEFAULT NULL,
+  PRIMARY KEY (`sensor_id`),
+  UNIQUE KEY `sensor_id_to_name_unique` (`sensor_name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -69,4 +71,4 @@ CREATE TABLE `temperature_data` (
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*M!100616 SET NOTE_VERBOSITY=@OLD_NOTE_VERBOSITY */;
 
--- Dump completed on 2026-12-07 11:20:45
+-- Dump completed on 2026-12-07 12:08:26
