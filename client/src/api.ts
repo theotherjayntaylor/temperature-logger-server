@@ -61,8 +61,28 @@ export function fetchWeeklyExtremes(sensorId: string): Promise<WeeklyExtreme[]> 
   return getJson(`/api/temperatures/weekly?${new URLSearchParams({ sensor_id: sensorId })}`)
 }
 
+// Mirrors the ESP-IDF reset reasons in app/reset_reasons.py.
+export enum ResetReason {
+  Unknown = 0,
+  PowerOn = 1,
+  ExternalPin = 2,
+  Software = 3,
+  Panic = 4,
+  IntWatchdog = 5,
+  TaskWatchdog = 6,
+  Watchdog = 7,
+  DeepSleep = 8,
+  Brownout = 9,
+  Sdio = 10,
+  Usb = 11,
+  Jtag = 12,
+  Efuse = 13,
+  PowerGlitch = 14,
+  CpuLockup = 15,
+}
+
 export interface ResetEntry {
-  reason_id: number
+  reason_id: ResetReason
   reported_time: string
   reason_text: string
 }
