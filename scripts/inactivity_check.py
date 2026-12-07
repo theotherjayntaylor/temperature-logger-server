@@ -16,7 +16,8 @@ load_dotenv(REPO_ROOT / ".env")
 from app.db_config import get_db_config
 from app.notifications import send_missed_data_notification
 
-INACTIVITY_HOURS = 5
+inactivity_hours = int(os.environ.get("INACTIVITY_HOURS", "5"))
+
 ALERT_STATE_FILE = REPO_ROOT / "var" / "db_inactivity_alerted.flag"
 
 DB_CONFIG = get_db_config()
@@ -51,7 +52,7 @@ def check_inactivity():
         return
 
     now = datetime.now()
-    if now - last_time >= timedelta(hours=INACTIVITY_HOURS):
+    if now - last_time >= timedelta(hours=inactivity_hours):
         if not os.path.exists(ALERT_STATE_FILE):
             print(f"No activity since {last_time}. Triggering action!")
             send_missed_data_notification(last_time)
