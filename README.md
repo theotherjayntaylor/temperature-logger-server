@@ -15,7 +15,8 @@ app/                  FastAPI application package
   reset_reasons.py     ESP reset-code -> human text lookup
 scripts/
   inactivity_check.py  Standalone script; checks for missed data, meant to run on a schedule (cron)
-frontend/              Built React app (deploy artifact, not source - populated separately)
+client/                React/TypeScript frontend source (Vite) - see "Frontend" below
+frontend/              Built React app (deploy artifact, not source - populated by `npm run build` in client/)
 db/
   schema.sql           Authoritative DB schema dump (no data)
 var/                   Runtime state (gitignored); currently just the inactivity alert flag file
@@ -40,6 +41,47 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
 The VS Code "Python Debugger: FastAPI" launch config does the same.
+
+## Frontend
+
+Source lives in `client/` (React + TypeScript + Vite + MUI); the backend only serves the **built** output from `frontend/` (see `app/main.py`), which isn't checked in and isn't produced automatically.
+
+Install dependencies once:
+
+```powershell
+cd client
+npm install
+```
+
+For local development, run the API (above) and the frontend dev server side by side. Vite proxies `/api` requests to `http://127.0.0.1:8000` (see `client/vite.config.ts`), so both need to be running:
+
+```powershell
+cd client
+npm run dev
+```
+
+This serves the app at `http://localhost:5173` with hot reload.
+
+To build the production bundle that `app/main.py` serves:
+
+```powershell
+cd client
+npm run build
+```
+
+This outputs to `../frontend` (relative to `client/`), i.e. this repo's top-level `frontend/` directory, replacing its contents each time.
+
+Other useful commands from `client/`: `npm run lint` (oxlint) and `npx tsc --noEmit` (type-check only, no build).
+
+### Internationalization
+
+UI text goes through [react-i18next](https://react.i18next.com/), with strings in `client/src/locales/en.json`. Only English ships today, but adding a language is meant to be cheap:
+
+1. Add `client/src/locales/<lang>.json` with the same keys as `en.json`, translated.
+2. Register it in `client/src/i18n.ts`'s `resources` object.
+3. Add a matching entry to `client/src/muiLocale.ts`'s `MUI_LOCALES` (pulling the language's locale objects from `@mui/material/locale`, `@mui/x-date-pickers/locales`, and `date-fns/locale`) so MUI's own built-in text - table pagination, date pickers, autocomplete, etc. - follows along too.
+
+No other code changes should be needed; every page reads its text via `useTranslation()`, and `AppThemeProvider` picks the MUI locale from the current i18next language automatically.
 
 ## Running the inactivity check
 
