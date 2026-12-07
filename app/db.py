@@ -9,6 +9,7 @@ from typing import List, Optional
 from contextlib import contextmanager
 from .db_config import get_db_config
 from .notifications import send_reset_error_notification
+from .reset_reasons import get_reset_from_code
 
 class SensorReading(BaseModel):
     # The device sends every field as a string; pydantic coerces them.
@@ -21,6 +22,11 @@ class TemperaturePayload(BaseModel):
     sensorData: List[SensorReading]
     intervalms: float
     lastResetReason: Optional[str] = None
+
+
+class SensorNameUpdate(BaseModel):
+    sensor_id: str
+    sensor_name: str
 
 log = logging.getLogger("greenhouse")
 log.setLevel(logging.INFO)
@@ -171,22 +177,26 @@ def fetch_temperatures(fromdt: datetime | None, todt: datetime | None, sensorIds
 def fetch_sensors():
     return query_db(log, "SELECT * FROM sensor_id_to_name")
 
-def upsert_sensors(payload):
+
+def fetch_resets():
+    rows = query_db(log, "SELECT * FROM resets ORDER BY reported_time DESC")
+    for row in rows:
+        row["reason_text"] = get_reset_from_code(int(row["reason_id"]))
+    return rows
+
+def upsert_sensors(payload: List[SensorNameUpdate]):
     rows: list[tuple[str, str]] = []
     seen_names: set[str] = set()
     seen_ids: set[str] = set()
 
     for item in payload:
-        if len(item) != 1:
-            raise HTTPException(status_code=422, detail="Each item must be a single key-value pair.")
-        for sensor_id, sensor_name in item.items():
-            if sensor_id in seen_ids:
-                raise HTTPException(status_code=409, detail=f"Duplicate sensor ID '{sensor_id}' in payload.")
-            if sensor_name in seen_names:
-                raise HTTPException(status_code=409, detail=f"Duplicate sensor name '{sensor_name}' in payload.")
-            seen_ids.add(sensor_id)
-            seen_names.add(sensor_name)
-            rows.append((sensor_id, sensor_name))
+        if item.sensor_id in seen_ids:
+            raise HTTPException(status_code=409, detail=f"Duplicate sensor ID '{item.sensor_id}' in payload.")
+        if item.sensor_name in seen_names:
+            raise HTTPException(status_code=409, detail=f"Duplicate sensor name '{item.sensor_name}' in payload.")
+        seen_ids.add(item.sensor_id)
+        seen_names.add(item.sensor_name)
+        rows.append((item.sensor_id, item.sensor_name))
 
     if not rows:
         return {"processed": 0}

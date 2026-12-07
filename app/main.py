@@ -1,7 +1,7 @@
 import os
 import time
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, List
 from fastapi import FastAPI, Query, BackgroundTasks
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
@@ -10,7 +10,7 @@ from pathlib import Path
 
 load_dotenv()
 
-from .db import TemperaturePayload, build_rows, store_temperature_data, fetch_temperatures, fetch_sensors, upsert_sensors
+from .db import TemperaturePayload, build_rows, store_temperature_data, fetch_temperatures, fetch_sensors, upsert_sensors, fetch_resets, SensorNameUpdate
 
 app = FastAPI()
 
@@ -42,8 +42,13 @@ def get_sensor_names():
 
 
 @app.post("/api/sensornames")
-def update_sensor_names(payload: list[dict[str, str]]):
+def update_sensor_names(payload: List[SensorNameUpdate]):
     return upsert_sensors(payload)
+
+
+@app.get("/api/resets")
+def get_resets():
+    return fetch_resets()
 
 # 2. Serve Compiled React Assets (JS, CSS, Images)
 FRONTEND_DIR = str(Path(__file__).resolve().parent.parent / "frontend")
