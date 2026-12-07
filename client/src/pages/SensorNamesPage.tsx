@@ -13,9 +13,14 @@ import {
   Typography,
 } from '@mui/material'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { fetchSensorNames, updateSensorNames, type SensorName } from '../api'
 
+// sensor_id_to_name.sensor_name is varchar(50) in the database.
+const SENSOR_NAME_MAX_LENGTH = 50
+
 export function SensorNamesPage() {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const sensorNamesQuery = useQuery({
     queryKey: ['sensorNames'],
@@ -48,35 +53,46 @@ export function SensorNamesPage() {
     },
   })
 
+  const hasEdits = Object.keys(edits).length > 0
+
   return (
-    <Paper sx={{ p: 2 }}>
+    <Paper sx={{ p: 2, maxWidth: '57.8125rem', mx: 'auto' }}>
       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-        <Typography variant="h5">Sensor Names</Typography>
-        <Button
-          variant="contained"
-          disabled={pendingUpdates.length === 0 || saveMutation.isPending}
-          onClick={() => saveMutation.mutate(pendingUpdates)}
-        >
-          Save All{pendingUpdates.length > 0 ? ` (${pendingUpdates.length})` : ''}
-        </Button>
+        <Typography variant="h5">{t('sensorNames.heading')}</Typography>
+        <Stack direction="row" spacing={1}>
+          <Button
+            variant="outlined"
+            disabled={!hasEdits || saveMutation.isPending}
+            onClick={() => setEdits({})}
+          >
+            {t('sensorNames.cancel')}
+          </Button>
+          <Button
+            variant="contained"
+            disabled={pendingUpdates.length === 0 || saveMutation.isPending}
+            onClick={() => saveMutation.mutate(pendingUpdates)}
+          >
+            {t('sensorNames.saveAll')}{pendingUpdates.length > 0 ? ` (${pendingUpdates.length})` : ''}
+          </Button>
+        </Stack>
       </Stack>
 
       {sensorNamesQuery.isError && (
         <Alert severity="error" sx={{ mb: 2 }}>
-          Failed to load sensors.
+          {t('sensorNames.loadError')}
         </Alert>
       )}
       {saveMutation.isError && (
         <Alert severity="error" sx={{ mb: 2 }}>
-          Failed to save — one of the new names may duplicate another in this batch.
+          {t('sensorNames.saveError')}
         </Alert>
       )}
 
       <Table size="small">
         <TableHead>
           <TableRow>
-            <TableCell>Sensor ID</TableCell>
-            <TableCell>Name</TableCell>
+            <TableCell>{t('sensorNames.sensorIdColumn')}</TableCell>
+            <TableCell>{t('sensorNames.nameColumn')}</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
@@ -85,13 +101,14 @@ export function SensorNamesPage() {
 
             return (
               <TableRow key={s.sensor_id}>
-                <TableCell sx={{ fontFamily: 'monospace' }}>{s.sensor_id}</TableCell>
+                <TableCell sx={{ fontFamily: 'monospace', fontSize: '1rem' }}>{s.sensor_id}</TableCell>
                 <TableCell>
                   <TextField
                     size="small"
                     fullWidth
                     value={value}
-                    placeholder="(unnamed)"
+                    placeholder={t('sensorNames.unnamedPlaceholder')}
+                    slotProps={{ htmlInput: { maxLength: SENSOR_NAME_MAX_LENGTH } }}
                     onChange={(e) =>
                       setEdits((prev) => ({ ...prev, [s.sensor_id]: e.target.value }))
                     }
