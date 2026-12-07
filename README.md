@@ -4,6 +4,16 @@ FastAPI backend for the greenhouse temperature logger: receives sensor readings 
 
 Companion project: [temperature-logger-sensor](https://github.com/theotherjayntaylor/temperature-logger-sensor) — the ESP32-C3 firmware that uploads to this server.
 
+## Screenshots
+
+| Temperatures | Yearly Trend |
+| --- | --- |
+| ![Temperatures page](docs/screenshots/temperatures.png) | ![Yearly Trend page](docs/screenshots/yearly-trend.png) |
+
+| Sensor Names | Reset History |
+| --- | --- |
+| ![Sensor Names page](docs/screenshots/sensor-names.png) | ![Reset History page](docs/screenshots/reset-history.png) |
+
 ## Layout
 
 ```
