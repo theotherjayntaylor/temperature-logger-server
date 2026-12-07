@@ -1,41 +1,117 @@
-import { AppBar, Box, Container, Tab, Tabs, Toolbar, Typography } from '@mui/material'
-import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import {
+  AppBar,
+  Box,
+  Container,
+  Drawer,
+  IconButton,
+  List,
+  ListItemButton,
+  ListItemIcon,
+  ListItemText,
+  Stack,
+  Tab,
+  Tabs,
+  Toolbar,
+  Typography,
+  useMediaQuery,
+} from '@mui/material'
+import { useTheme } from '@mui/material/styles'
+import DeviceThermostatIcon from '@mui/icons-material/DeviceThermostat'
+import HistoryIcon from '@mui/icons-material/History'
+import MenuIcon from '@mui/icons-material/Menu'
+import SensorsIcon from '@mui/icons-material/Sensors'
+import TimelineIcon from '@mui/icons-material/Timeline'
+import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { GreenhouseIcon } from './components/GreenhouseIcon'
 import { TemperaturesPage } from './pages/TemperaturesPage'
 import { YearlyTrendPage } from './pages/YearlyTrendPage'
 import { SensorNamesPage } from './pages/SensorNamesPage'
 import { ResetsPage } from './pages/ResetsPage'
 
+// `labelKey` looks up the display label in nav.* at render time, so the tab
+// order and routing stay fixed while the visible text follows the language.
 const NAV_TABS = [
-  { label: 'Temperatures', path: '/temperatures' },
-  { label: 'Yearly Trend', path: '/yearly-trend' },
-  { label: 'Sensor Names', path: '/sensors' },
-  { label: 'Reset History', path: '/resets' },
+  { labelKey: 'nav.temperatures', path: '/temperatures', icon: <DeviceThermostatIcon fontSize="small" /> },
+  { labelKey: 'nav.yearlyTrend', path: '/yearly-trend', icon: <TimelineIcon fontSize="small" /> },
+  { labelKey: 'nav.sensorNames', path: '/sensors', icon: <SensorsIcon fontSize="small" /> },
+  { labelKey: 'nav.resetHistory', path: '/resets', icon: <HistoryIcon fontSize="small" /> },
 ]
 
+// Below this width the Tabs row doesn't comfortably fit, so navigation moves
+// into a drawer behind a menu button instead of letting the tabs scroll.
+const NAV_COLLAPSE_WIDTH = 1000
+
 function NavBar() {
+  const { t } = useTranslation()
+  const theme = useTheme()
+  const isNarrow = useMediaQuery(theme.breakpoints.down(NAV_COLLAPSE_WIDTH))
+  const [drawerOpen, setDrawerOpen] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
   const currentPath = NAV_TABS.some((tab) => tab.path === location.pathname)
     ? location.pathname
     : false
 
+  const goTo = (path: string) => {
+    navigate(path)
+    setDrawerOpen(false)
+  }
+
   return (
     <AppBar position="static">
-      <Toolbar>
-        <Typography variant="h6" sx={{ mr: 4 }}>
-          Greenhouse Logger
-        </Typography>
-        <Tabs
-          value={currentPath}
-          onChange={(_, value: string) => navigate(value)}
-          textColor="inherit"
-          indicatorColor="secondary"
+      <Toolbar sx={{ gap: 2 }}>
+        {isNarrow && (
+          <IconButton
+            color="inherit"
+            edge="start"
+            aria-label={t('nav.openMenu')}
+            onClick={() => setDrawerOpen(true)}
+          >
+            <MenuIcon />
+          </IconButton>
+        )}
+        <Stack
+          component={RouterLink}
+          to="/"
+          direction="row"
+          spacing={1}
+          sx={{ alignItems: 'center', flexShrink: 0, textDecoration: 'none' }}
         >
-          {NAV_TABS.map((tab) => (
-            <Tab key={tab.path} label={tab.label} value={tab.path} />
-          ))}
-        </Tabs>
+          <GreenhouseIcon width={24} height={24} strokeWidth={2} style={{ color: '#0feb9c' }} />
+          <Typography
+            variant="h6"
+            sx={{ whiteSpace: 'nowrap', color: '#0feb9c', fontWeight: 700, fontSize: '24px', lineHeight: 1 }}
+          >
+            {t('app.title')}
+          </Typography>
+        </Stack>
+        {!isNarrow && (
+          <Tabs
+            value={currentPath}
+            onChange={(_, value: string) => navigate(value)}
+            textColor="inherit"
+            indicatorColor="secondary"
+            sx={{ minWidth: 0, flex: 1 }}
+          >
+            {NAV_TABS.map((tab) => (
+              <Tab key={tab.path} label={t(tab.labelKey)} value={tab.path} icon={tab.icon} iconPosition="start" />
+            ))}
+          </Tabs>
+        )}
       </Toolbar>
+
+      <Drawer anchor="left" open={isNarrow && drawerOpen} onClose={() => setDrawerOpen(false)}>
+        <List sx={{ width: 260 }}>
+          {NAV_TABS.map((tab) => (
+            <ListItemButton key={tab.path} selected={currentPath === tab.path} onClick={() => goTo(tab.path)}>
+              <ListItemIcon>{tab.icon}</ListItemIcon>
+              <ListItemText primary={t(tab.labelKey)} />
+            </ListItemButton>
+          ))}
+        </List>
+      </Drawer>
     </AppBar>
   )
 }
