@@ -60,47 +60,54 @@ function NavBar() {
   }
 
   return (
-    <AppBar position="static">
-      <Toolbar sx={{ gap: 2 }}>
-        {isNarrow && (
-          <IconButton
-            color="inherit"
-            edge="start"
-            aria-label={t('nav.openMenu')}
-            onClick={() => setDrawerOpen(true)}
+    <>
+      {/* Fixed on narrow/mobile widths, where losing the header to scroll makes
+          it harder to get back to navigation; static (in-flow) otherwise. The
+          spacer Toolbar below reserves its height so page content isn't
+          hidden underneath it. */}
+      <AppBar position={isNarrow ? 'fixed' : 'static'}>
+        <Toolbar sx={{ gap: 2 }}>
+          {isNarrow && (
+            <IconButton
+              color="inherit"
+              edge="start"
+              aria-label={t('nav.openMenu')}
+              onClick={() => setDrawerOpen(true)}
+            >
+              <MenuIcon />
+            </IconButton>
+          )}
+          <Stack
+            component={RouterLink}
+            to="/"
+            direction="row"
+            spacing={1}
+            sx={{ alignItems: 'center', flexShrink: 0, textDecoration: 'none' }}
           >
-            <MenuIcon />
-          </IconButton>
-        )}
-        <Stack
-          component={RouterLink}
-          to="/"
-          direction="row"
-          spacing={1}
-          sx={{ alignItems: 'center', flexShrink: 0, textDecoration: 'none' }}
-        >
-          <GreenhouseIcon width={24} height={24} strokeWidth={2} style={{ color: '#0feb9c' }} />
-          <Typography
-            variant="h6"
-            sx={{ whiteSpace: 'nowrap', color: '#0feb9c', fontWeight: 700, fontSize: '24px', lineHeight: 1 }}
-          >
-            {t('app.title')}
-          </Typography>
-        </Stack>
-        {!isNarrow && (
-          <Tabs
-            value={currentPath}
-            onChange={(_, value: string) => navigate(value)}
-            textColor="inherit"
-            indicatorColor="secondary"
-            sx={{ minWidth: 0, flex: 1 }}
-          >
-            {NAV_TABS.map((tab) => (
-              <Tab key={tab.path} label={t(tab.labelKey)} value={tab.path} icon={tab.icon} iconPosition="start" />
-            ))}
-          </Tabs>
-        )}
-      </Toolbar>
+            <GreenhouseIcon width={24} height={24} strokeWidth={2} style={{ color: '#0feb9c' }} />
+            <Typography
+              variant="h6"
+              sx={{ whiteSpace: 'nowrap', color: '#0feb9c', fontWeight: 700, fontSize: '24px', lineHeight: 1 }}
+            >
+              {t('app.title')}
+            </Typography>
+          </Stack>
+          {!isNarrow && (
+            <Tabs
+              value={currentPath}
+              onChange={(_, value: string) => navigate(value)}
+              textColor="inherit"
+              indicatorColor="secondary"
+              sx={{ minWidth: 0, flex: 1 }}
+            >
+              {NAV_TABS.map((tab) => (
+                <Tab key={tab.path} label={t(tab.labelKey)} value={tab.path} icon={tab.icon} iconPosition="start" />
+              ))}
+            </Tabs>
+          )}
+        </Toolbar>
+      </AppBar>
+      {isNarrow && <Toolbar />}
 
       <Drawer anchor="left" open={isNarrow && drawerOpen} onClose={() => setDrawerOpen(false)}>
         <List sx={{ width: 260 }}>
@@ -112,7 +119,7 @@ function NavBar() {
           ))}
         </List>
       </Drawer>
-    </AppBar>
+    </>
   )
 }
 
