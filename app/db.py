@@ -145,7 +145,22 @@ def store_temperature_data(rows, reset_reason, background_tasks: BackgroundTasks
         )
 
 
+def _to_local_naive(dt: datetime | None) -> datetime | None:
+    """The frontend sends UTC (fromdatetime/todatetime carry a timezone), but
+    approx_time is stored as local wall-clock time (inserted via
+    FROM_UNIXTIME under the DB session's default SYSTEM time zone), and the
+    mariadb connector binds a datetime's raw fields as-is, ignoring tzinfo.
+    So convert to this machine's local wall-clock time before binding -
+    matching storage, not changing it - rather than let a UTC-tagged value
+    be bound as if its fields were already local."""
+    if dt is None or dt.tzinfo is None:
+        return dt
+    return dt.astimezone().replace(tzinfo=None)
+
+
 def fetch_temperatures(fromdt: datetime | None, todt: datetime | None, sensorIds: list[str] | None):
+    fromdt = _to_local_naive(fromdt)
+    todt = _to_local_naive(todt)
     query = "SELECT t.*, n.sensor_name from temperature_data t LEFT OUTER JOIN sensor_id_to_name n ON t.sensor_id = n.sensor_id"
     conditions = []
     params = []
