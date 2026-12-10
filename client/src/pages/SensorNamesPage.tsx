@@ -16,6 +16,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { fetchSensorNames, updateSensorNames, type SensorName } from '../api'
+import { SaveSuccessSnackbar } from '../components/SaveSuccessSnackbar'
 import { CHART_COLORS, CHART_COLOR_NAMES, effectiveSensorColor } from '../theme'
 
 // sensor_id_to_name.sensor_name is varchar(50) in the database.
@@ -36,6 +37,7 @@ export function SensorNamesPage() {
   // unedited row always reflects the server's current value.
   const [edits, setEdits] = useState<Record<string, string>>({})
   const [colorEdits, setColorEdits] = useState<Record<string, string>>({})
+  const [showSaveSuccess, setShowSaveSuccess] = useState(false)
 
   // Each sensor's color as it renders right now, including this session's
   // unsaved picks - used both to preview and to find cross-row collisions.
@@ -75,6 +77,7 @@ export function SensorNamesPage() {
     onSuccess: () => {
       setEdits({})
       setColorEdits({})
+      setShowSaveSuccess(true)
       queryClient.invalidateQueries({ queryKey: ['sensorNames'] })
     },
   })
@@ -186,6 +189,12 @@ export function SensorNamesPage() {
           })}
         </TableBody>
       </Table>
+
+      <SaveSuccessSnackbar
+        open={showSaveSuccess}
+        onClose={() => setShowSaveSuccess(false)}
+        message={t('sensorNames.saveSuccess')}
+      />
     </Paper>
   )
 }

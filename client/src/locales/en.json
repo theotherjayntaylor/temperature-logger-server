@@ -37,6 +37,7 @@
     "saveAll": "Save All",
     "loadError": "Failed to load sensors.",
     "saveError": "Failed to save sensor names.",
+    "saveSuccess": "Sensor names and colors saved.",
     "sensorIdColumn": "Sensor ID",
     "colorColumn": "Color",
     "nameColumn": "Name",
@@ -57,6 +58,9 @@
   },
   "notificationConfig": {
     "heading": "Notifications",
+    "intro": "Get notified by email if a sensor goes quiet or a device resets unexpectedly.",
+    "resetAlertsLabel": "Device reset alerts",
+    "inactivityAlertsLabel": "Missed data alerts",
     "loadError": "Failed to load notification settings.",
     "saveError": "Failed to save notification settings.",
     "inactivityHoursLabel": "Inactivity hours",
@@ -76,7 +80,8 @@
     "testSending": "Sending...",
     "testSuccess": "Test email sent successfully.",
     "cancel": "Cancel",
-    "confirmSave": "Save"
+    "confirmSave": "Save",
+    "saveSuccess": "Notification settings saved."
   },
   "resets": {
     "heading": "Reset History",

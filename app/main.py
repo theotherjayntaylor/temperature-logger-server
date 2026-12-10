@@ -10,6 +10,7 @@ from pathlib import Path
 
 load_dotenv()
 
+from .crypto import ConfigEncryptionKeyMissing
 from .db import TemperaturePayload, build_rows, store_temperature_data, fetch_temperatures, fetch_sensors, upsert_sensors, fetch_resets, fetch_weekly_extremes, SensorNameUpdate
 from .notification_config import NotificationConfigUpdate, get_notification_config_for_api, get_notification_config_for_sending, update_notification_config
 from .notifications import send_test_email
@@ -65,7 +66,10 @@ def get_notification_config():
 
 @app.post("/api/notification-config")
 def save_notification_config(payload: NotificationConfigUpdate):
-    return update_notification_config(payload)
+    try:
+        return update_notification_config(payload)
+    except ConfigEncryptionKeyMissing as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 
 @app.post("/api/notification-config/test")

@@ -37,16 +37,22 @@ def send_email(
         smtp.send_message(msg)
 
 
-def _send_configured_notification(subject: str, body: str) -> None:
+def _send_configured_notification(subject: str, body: str, *, enabled_key: str) -> None:
     """Sends using the saved notification config, recording success/failure
     to notification_config.last_send_error so the config page always
     reflects whether the automated pipeline is actually working - this also
     catches a stale encryption key, since decrypting the stored password
-    happens inside this same try block."""
+    happens inside this same try block. `enabled_key` is the config field
+    gating this particular notification type (e.g. "reset_alerts_enabled"),
+    checked before sending so a disabled type doesn't need to touch
+    last_send_error - it was never attempted, not failed."""
     try:
         config = get_notification_config_for_sending()
         if config is None:
             log.warning("Notification not sent (no notification config saved yet): %s", subject)
+            return
+        if not config[enabled_key]:
+            log.info("Notification not sent (%s is disabled): %s", enabled_key, subject)
             return
         send_email(
             subject,
@@ -68,13 +74,13 @@ def send_reset_error_notification(error_code: int, time: str):
     codeText = get_reset_from_code(error_code)
     subject = "Temperature Logger Reset Error"
     body = f"The temperature logger received an anomalous reset code at {time}.  The error code was {error_code}: {codeText}"
-    _send_configured_notification(subject, body)
+    _send_configured_notification(subject, body, enabled_key="reset_alerts_enabled")
 
 
 def send_missed_data_notification(lastTime: datetime):
     subject = "Temperature Logger Missing Data"
     body = f"The temperature logger has not received data for a while.  The last time the device checked in was {lastTime}."
-    _send_configured_notification(subject, body)
+    _send_configured_notification(subject, body, enabled_key="inactivity_alerts_enabled")
 
 
 def send_test_email(

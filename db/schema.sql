@@ -31,6 +31,8 @@ CREATE TABLE `notification_config` (
   `smtp_user` varchar(255) NOT NULL,
   `smtp_password` varchar(512) NOT NULL,
   `recipient_email` varchar(255) NOT NULL,
+  `reset_alerts_enabled` tinyint(1) NOT NULL DEFAULT 1,
+  `inactivity_alerts_enabled` tinyint(1) NOT NULL DEFAULT 1,
   `last_send_error` text DEFAULT NULL,
   `last_send_error_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),

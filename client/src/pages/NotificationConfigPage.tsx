@@ -7,9 +7,11 @@ import {
   DialogContent,
   DialogContentText,
   DialogTitle,
+  FormControlLabel,
   Grid,
   Paper,
   Stack,
+  Switch,
   TextField,
   Typography,
 } from '@mui/material'
@@ -22,6 +24,7 @@ import {
   testNotificationConfig,
   type NotificationConfigUpdate,
 } from '../api'
+import { SaveSuccessSnackbar } from '../components/SaveSuccessSnackbar'
 
 interface FormState {
   inactivity_hours: string
@@ -32,7 +35,13 @@ interface FormState {
   smtp_password: string
 }
 
+interface ToggleState {
+  reset_alerts_enabled: boolean
+  inactivity_alerts_enabled: boolean
+}
+
 const EMPTY_EDITS: Partial<FormState> = {}
+const EMPTY_TOGGLE_EDITS: Partial<ToggleState> = {}
 
 export function NotificationConfigPage() {
   const { t } = useTranslation()
@@ -47,6 +56,11 @@ export function NotificationConfigPage() {
   // values, same pattern as the Sensor Config page - an unedited field
   // always reflects the latest fetched/saved value.
   const [edits, setEdits] = useState<Partial<FormState>>(EMPTY_EDITS)
+  const [toggleEdits, setToggleEdits] = useState<Partial<ToggleState>>(EMPTY_TOGGLE_EDITS)
+
+  const resetAlertsEnabled = toggleEdits.reset_alerts_enabled ?? (config?.reset_alerts_enabled ?? true)
+  const inactivityAlertsEnabled =
+    toggleEdits.inactivity_alerts_enabled ?? (config?.inactivity_alerts_enabled ?? true)
 
   const inactivityHours = edits.inactivity_hours ?? (config ? String(config.inactivity_hours) : '')
   const smtpServer = edits.smtp_server ?? (config?.smtp_server ?? '')
@@ -74,10 +88,13 @@ export function NotificationConfigPage() {
     smtp_port: Number(smtpPort),
     smtp_user: smtpUser,
     recipient_email: recipientEmail,
+    reset_alerts_enabled: resetAlertsEnabled,
+    inactivity_alerts_enabled: inactivityAlertsEnabled,
     ...(smtpPassword.trim() !== '' ? { smtp_password: smtpPassword } : {}),
   })
 
   const [modalOpen, setModalOpen] = useState(false)
+  const [showSaveSuccess, setShowSaveSuccess] = useState(false)
 
   const testMutation = useMutation({
     mutationFn: () => testNotificationConfig(buildPayload()),
@@ -87,7 +104,9 @@ export function NotificationConfigPage() {
     mutationFn: () => saveNotificationConfig(buildPayload()),
     onSuccess: () => {
       setEdits(EMPTY_EDITS)
+      setToggleEdits(EMPTY_TOGGLE_EDITS)
       setModalOpen(false)
+      setShowSaveSuccess(true)
       queryClient.invalidateQueries({ queryKey: ['notificationConfig'] })
     },
   })
@@ -99,9 +118,35 @@ export function NotificationConfigPage() {
 
   return (
     <Paper sx={{ p: 2, maxWidth: '40rem', mx: 'auto' }}>
-      <Typography variant="h5" sx={{ mb: 2 }}>
+      <Typography variant="h5" sx={{ mb: 1 }}>
         {t('notificationConfig.heading')}
       </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        {t('notificationConfig.intro')}
+      </Typography>
+
+      <Stack direction="row" spacing={3} sx={{ mb: 2 }}>
+        <FormControlLabel
+          control={
+            <Switch
+              checked={resetAlertsEnabled}
+              onChange={(e) => setToggleEdits((prev) => ({ ...prev, reset_alerts_enabled: e.target.checked }))}
+            />
+          }
+          label={t('notificationConfig.resetAlertsLabel')}
+        />
+        <FormControlLabel
+          control={
+            <Switch
+              checked={inactivityAlertsEnabled}
+              onChange={(e) =>
+                setToggleEdits((prev) => ({ ...prev, inactivity_alerts_enabled: e.target.checked }))
+              }
+            />
+          }
+          label={t('notificationConfig.inactivityAlertsLabel')}
+        />
+      </Stack>
 
       {configQuery.isError && (
         <Alert severity="error" sx={{ mb: 2 }}>
@@ -229,6 +274,12 @@ export function NotificationConfigPage() {
           </Button>
         </DialogActions>
       </Dialog>
+
+      <SaveSuccessSnackbar
+        open={showSaveSuccess}
+        onClose={() => setShowSaveSuccess(false)}
+        message={t('notificationConfig.saveSuccess')}
+      />
     </Paper>
   )
 }
