@@ -6,7 +6,7 @@
     "openMenu": "Open navigation menu",
     "temperatures": "Temperatures",
     "yearlyTrend": "Yearly Trend",
-    "sensorNames": "Sensor Names",
+    "sensorNames": "Sensor Config",
     "resetHistory": "Reset History"
   },
   "temperatures": {
@@ -31,14 +31,28 @@
     "weekOf": "Week of {{date}}"
   },
   "sensorNames": {
-    "heading": "Sensor Names",
+    "heading": "Sensor Config",
     "cancel": "Cancel",
     "saveAll": "Save All",
     "loadError": "Failed to load sensors.",
     "saveError": "Failed to save sensor names.",
     "sensorIdColumn": "Sensor ID",
+    "colorColumn": "Color",
     "nameColumn": "Name",
-    "unnamedPlaceholder": "(unnamed)"
+    "unnamedPlaceholder": "(unnamed)",
+    "colorSwatchLabel": "{{color}}{{selected}}{{unavailable}}",
+    "colorSelected": ", selected",
+    "colorUnavailable": ", already used by another sensor",
+    "colorNames": {
+      "blue": "Blue",
+      "orange": "Orange",
+      "aqua": "Aqua",
+      "yellow": "Yellow",
+      "magenta": "Magenta",
+      "green": "Green",
+      "violet": "Violet",
+      "red": "Red"
+    }
   },
   "resets": {
     "heading": "Reset History",

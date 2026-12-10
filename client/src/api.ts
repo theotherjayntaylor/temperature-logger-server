@@ -1,6 +1,7 @@
 export interface SensorName {
   sensor_id: string
   sensor_name: string | null
+  color: string | null
 }
 
 export interface TemperatureRow {

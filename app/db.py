@@ -26,7 +26,10 @@ class TemperaturePayload(BaseModel):
 
 class SensorNameUpdate(BaseModel):
     sensor_id: str
-    sensor_name: str
+    # Optional so a row can update just one of name/color - carrying the
+    # other's current value forward is the caller's job (see upsert_sensors).
+    sensor_name: Optional[str] = None
+    color: Optional[str] = None
 
 log = logging.getLogger("greenhouse")
 log.setLevel(logging.INFO)
@@ -210,7 +213,7 @@ def fetch_sensors():
     driven off temperature_data (the actual source of truth for which sensors exist).
     """
     return query_db(log, (
-        "SELECT DISTINCT t.sensor_id, n.sensor_name "
+        "SELECT DISTINCT t.sensor_id, n.sensor_name, n.color "
         "FROM temperature_data t "
         "LEFT JOIN sensor_id_to_name n ON t.sensor_id = n.sensor_id "
         "ORDER BY t.sensor_id"
@@ -224,32 +227,43 @@ def fetch_resets():
     return rows
 
 def upsert_sensors(payload: List[SensorNameUpdate]):
-    rows: list[tuple[str, str]] = []
+    rows: list[tuple[str, Optional[str], Optional[str]]] = []
     seen_names: set[str] = set()
+    seen_colors: set[str] = set()
     seen_ids: set[str] = set()
 
     for item in payload:
         if item.sensor_id in seen_ids:
             raise HTTPException(status_code=409, detail=f"Duplicate sensor ID '{item.sensor_id}' in payload.")
-        if item.sensor_name in seen_names:
+        # None (name/color left unset) is never a collision, matching the
+        # database's own unique constraints, which allow multiple NULLs.
+        if item.sensor_name is not None and item.sensor_name in seen_names:
             raise HTTPException(status_code=409, detail=f"Duplicate sensor name '{item.sensor_name}' in payload.")
+        if item.color is not None and item.color in seen_colors:
+            raise HTTPException(status_code=409, detail=f"Duplicate sensor color '{item.color}' in payload.")
         seen_ids.add(item.sensor_id)
-        seen_names.add(item.sensor_name)
-        rows.append((item.sensor_id, item.sensor_name))
+        if item.sensor_name is not None:
+            seen_names.add(item.sensor_name)
+        if item.color is not None:
+            seen_colors.add(item.color)
+        rows.append((item.sensor_id, item.sensor_name, item.color))
 
     if not rows:
         return {"processed": 0}
 
-    # Step 1: Temporarily clear sensor_name for the sensors being updated
+    # Step 1: Temporarily clear sensor_name/color for the sensors being
+    # updated, so a swap (A takes B's old name/color and vice versa) doesn't
+    # transiently collide with the unique constraints below.
     placeholders = ", ".join("?" for _ in seen_ids)
-    clear_sql = f"UPDATE sensor_id_to_name SET sensor_name = NULL WHERE sensor_id IN ({placeholders})"
+    clear_sql = f"UPDATE sensor_id_to_name SET sensor_name = NULL, color = NULL WHERE sensor_id IN ({placeholders})"
 
-    # Step 2: Insert new sensors or assign the final names to existing ones
+    # Step 2: Insert new sensors or assign the final name/color to existing ones
     upsert_sql = """
-        INSERT INTO sensor_id_to_name (sensor_id, sensor_name)
-        VALUES (?, ?)
+        INSERT INTO sensor_id_to_name (sensor_id, sensor_name, color)
+        VALUES (?, ?, ?)
         ON DUPLICATE KEY UPDATE
-            sensor_name = VALUES(sensor_name)
+            sensor_name = VALUES(sensor_name),
+            color = VALUES(color)
     """
     # Both run inside one atomic transaction
     affected = query_db(log, [

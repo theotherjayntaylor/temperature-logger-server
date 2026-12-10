@@ -39,8 +39,10 @@ DROP TABLE IF EXISTS `sensor_id_to_name`;
 CREATE TABLE `sensor_id_to_name` (
   `sensor_id` varchar(16) NOT NULL,
   `sensor_name` varchar(50) DEFAULT NULL,
+  `color` varchar(7) DEFAULT NULL,
   PRIMARY KEY (`sensor_id`),
-  UNIQUE KEY `sensor_id_to_name_unique` (`sensor_name`)
+  UNIQUE KEY `sensor_id_to_name_unique` (`sensor_name`),
+  UNIQUE KEY `sensor_id_to_name_color_unique` (`color`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 

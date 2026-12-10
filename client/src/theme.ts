@@ -19,6 +19,16 @@ export const CHART_COLORS = [
   '#eb6263', // red
 ]
 
+// i18n key (sensorNames.colorNames.*) for each CHART_COLORS entry, same order.
+export const CHART_COLOR_NAMES = ['blue', 'orange', 'aqua', 'yellow', 'magenta', 'green', 'violet', 'red']
+
+// A sensor's color as it actually renders on a chart: its own explicit
+// choice if it has one, otherwise the same position-based default used
+// everywhere a sensor hasn't been given a color yet.
+export function effectiveSensorColor(color: string | null, positionIndex: number): string {
+  return color ?? CHART_COLORS[positionIndex % CHART_COLORS.length]
+}
+
 // Blue/red diverging pair for the weekly low/high trend - reads as a natural
 // cold/hot opposite, independent of the categorical series palette above.
 export const DIVERGING_COLORS = { low: '#338ced', high: '#eb6263' }

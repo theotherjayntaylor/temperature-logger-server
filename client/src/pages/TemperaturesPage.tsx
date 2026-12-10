@@ -23,6 +23,7 @@ import {
   CHART_GRID_COLOR,
   CHART_SURFACE_COLOR,
   CHART_TEXT_COLOR,
+  effectiveSensorColor,
 } from '../theme'
 
 // Last-used filters, so leaving and coming back (or relaunching the app)
@@ -134,10 +135,14 @@ export function TemperaturesPage() {
     return (sensorId: string) => map.get(sensorId) ?? sensorId
   }, [sensorOptions])
 
-  // Keyed by each sensor's stable position in the full sensor list, so a
-  // series keeps its color as the "Sensors" filter changes which ones show.
+  // Keyed by each sensor's stable position in the full sensor list, so an
+  // unconfigured series keeps its default color as the "Sensors" filter
+  // changes which ones show; a sensor with an explicit color (set on the
+  // Sensor Config page) always uses that instead of its position.
   const colorForSensor = useMemo(() => {
-    const map = new Map(sensorOptions.map((s, index) => [s.sensor_id, CHART_COLORS[index % CHART_COLORS.length]]))
+    const map = new Map(
+      sensorOptions.map((s, index) => [s.sensor_id, effectiveSensorColor(s.color, index)]),
+    )
     return (sensorId: string) => map.get(sensorId) ?? CHART_COLORS[0]
   }, [sensorOptions])
 
