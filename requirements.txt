@@ -1,11 +1,14 @@
 ﻿annotated-types==0.8.0
 anyio==4.16.0
+cffi==2.1.1
 click==8.5.1
+cryptography==51.0.1
 fastapi==0.165.0
 h11==0.16.0
 idna==3.20
 mariadb==1.1.15
 packaging==26.4
+pycparser==3.12
 pydantic==2.14.4
 pydantic_core==2.50.5
 python-dotenv==1.2.4

@@ -19,6 +19,21 @@ async function getJson<T>(url: string): Promise<T> {
   return res.json() as Promise<T>
 }
 
+// FastAPI error responses are {"detail": "..."} - surface that message
+// directly (e.g. a specific SMTP failure) instead of a generic status text.
+async function postJson<T>(url: string, body: unknown): Promise<T> {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) {
+    const detail = await res.json().then((d) => d.detail).catch(() => null)
+    throw new Error(detail || `${url} failed: ${res.status} ${res.statusText}`)
+  }
+  return res.json() as Promise<T>
+}
+
 export function fetchSensorNames(): Promise<SensorName[]> {
   return getJson('/api/sensornames')
 }
@@ -91,4 +106,41 @@ export interface ResetEntry {
 
 export function fetchResets(): Promise<ResetEntry[]> {
   return getJson('/api/resets')
+}
+
+export interface NotificationConfig {
+  inactivity_hours: number
+  smtp_server: string
+  smtp_port: number | null
+  smtp_user: string
+  recipient_email: string
+  // The password itself is never sent to the browser - only whether one is
+  // saved, and whether it can currently be decrypted (false usually means
+  // CONFIG_ENCRYPTION_KEY changed since it was saved).
+  password_set: boolean
+  password_decryptable: boolean
+  last_send_error: string | null
+  last_send_error_at: string | null
+}
+
+export interface NotificationConfigUpdate {
+  inactivity_hours: number
+  smtp_server: string
+  smtp_port: number
+  smtp_user: string
+  recipient_email: string
+  // Blank/omitted keeps the currently saved password.
+  smtp_password?: string
+}
+
+export function fetchNotificationConfig(): Promise<NotificationConfig> {
+  return getJson('/api/notification-config')
+}
+
+export function saveNotificationConfig(update: NotificationConfigUpdate): Promise<NotificationConfig> {
+  return postJson('/api/notification-config', update)
+}
+
+export function testNotificationConfig(update: NotificationConfigUpdate): Promise<{ status: string }> {
+  return postJson('/api/notification-config/test', update)
 }

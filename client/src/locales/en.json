@@ -7,7 +7,8 @@
     "temperatures": "Temperatures",
     "yearlyTrend": "Yearly Trend",
     "sensorNames": "Sensor Config",
-    "resetHistory": "Reset History"
+    "resetHistory": "Reset History",
+    "notificationConfig": "Notifications"
   },
   "temperatures": {
     "heading": "Temperatures",
@@ -53,6 +54,29 @@
       "violet": "Violet",
       "red": "Red"
     }
+  },
+  "notificationConfig": {
+    "heading": "Notifications",
+    "loadError": "Failed to load notification settings.",
+    "saveError": "Failed to save notification settings.",
+    "inactivityHoursLabel": "Inactivity hours",
+    "inactivityHoursHelp": "Send an alert if no sensor data arrives for this many hours.",
+    "smtpServerLabel": "SMTP server",
+    "smtpPortLabel": "SMTP port",
+    "smtpUserLabel": "SMTP user",
+    "smtpPasswordLabel": "SMTP password",
+    "smtpPasswordPlaceholder": "Leave blank to keep current password",
+    "recipientEmailLabel": "Recipient email",
+    "save": "Save",
+    "keyWarning": "The stored password couldn't be decrypted - this usually means the encryption key changed. Please re-enter it below.",
+    "lastSendError": "Last notification attempt failed at {{time}}: {{error}}",
+    "dialogTitle": "Save Notification Settings",
+    "dialogBody": "You can send a test email with these settings before saving.",
+    "sendTestEmail": "Send Test Email",
+    "testSending": "Sending...",
+    "testSuccess": "Test email sent successfully.",
+    "cancel": "Cancel",
+    "confirmSave": "Save"
   },
   "resets": {
     "heading": "Reset History",

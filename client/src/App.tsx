@@ -22,6 +22,7 @@ import DeviceThermostatIcon from '@mui/icons-material/DeviceThermostat'
 import HistoryIcon from '@mui/icons-material/History'
 import MenuIcon from '@mui/icons-material/Menu'
 import SensorsIcon from '@mui/icons-material/Sensors'
+import NotificationsIcon from '@mui/icons-material/Notifications'
 import TimelineIcon from '@mui/icons-material/Timeline'
 import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { GreenhouseIcon } from './components/GreenhouseIcon'
@@ -29,6 +30,7 @@ import { TemperaturesPage } from './pages/TemperaturesPage'
 import { YearlyTrendPage } from './pages/YearlyTrendPage'
 import { SensorNamesPage } from './pages/SensorNamesPage'
 import { ResetsPage } from './pages/ResetsPage'
+import { NotificationConfigPage } from './pages/NotificationConfigPage'
 
 // `labelKey` looks up the display label in nav.* at render time, so the tab
 // order and routing stay fixed while the visible text follows the language.
@@ -37,6 +39,7 @@ const NAV_TABS = [
   { labelKey: 'nav.yearlyTrend', path: '/yearly-trend', icon: <TimelineIcon fontSize="small" /> },
   { labelKey: 'nav.sensorNames', path: '/sensors', icon: <SensorsIcon fontSize="small" /> },
   { labelKey: 'nav.resetHistory', path: '/resets', icon: <HistoryIcon fontSize="small" /> },
+  { labelKey: 'nav.notificationConfig', path: '/notifications', icon: <NotificationsIcon fontSize="small" /> },
 ]
 
 // Below this width the Tabs row doesn't comfortably fit, so navigation moves
@@ -134,6 +137,7 @@ function App() {
           <Route path="/yearly-trend" element={<YearlyTrendPage />} />
           <Route path="/sensors" element={<SensorNamesPage />} />
           <Route path="/resets" element={<ResetsPage />} />
+          <Route path="/notifications" element={<NotificationConfigPage />} />
         </Routes>
       </Container>
     </Box>

@@ -97,6 +97,14 @@ export function createAppTheme(coreLocale: Localization) {
             },
           },
         },
+        // Keeps every field's label floated above it at all times, rather
+        // than collapsing into the field (indistinguishable from placeholder
+        // text) when empty and unfocused.
+        MuiInputLabel: {
+          defaultProps: {
+            shrink: true,
+          },
+        },
         MuiTableCell: {
           styleOverrides: {
             head: {
@@ -106,6 +114,14 @@ export function createAppTheme(coreLocale: Localization) {
           },
         },
         MuiOutlinedInput: {
+          defaultProps: {
+            // Without this, the border's notch (the gap cut for the label)
+            // only appears once a field is focused or has a value - so an
+            // always-empty field like a password input, whose label is
+            // forced to float via MuiInputLabel above, shows a continuous
+            // border running behind that label instead of a cutout.
+            notched: true,
+          },
           styleOverrides: {
             root: {
               backgroundColor: INPUT_BACKGROUND_COLOR,

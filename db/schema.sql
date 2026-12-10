@@ -17,6 +17,28 @@
 /*M!100616 SET @OLD_NOTE_VERBOSITY=@@NOTE_VERBOSITY, NOTE_VERBOSITY=0 */;
 
 --
+-- Table structure for table `notification_config`
+--
+
+DROP TABLE IF EXISTS `notification_config`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `notification_config` (
+  `id` tinyint(4) NOT NULL DEFAULT 1,
+  `inactivity_hours` int(11) NOT NULL,
+  `smtp_server` varchar(255) NOT NULL,
+  `smtp_port` int(11) NOT NULL,
+  `smtp_user` varchar(255) NOT NULL,
+  `smtp_password` varchar(512) NOT NULL,
+  `recipient_email` varchar(255) NOT NULL,
+  `last_send_error` text DEFAULT NULL,
+  `last_send_error_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `notification_config_single_row` CHECK (`id` = 1)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `resets`
 --
 

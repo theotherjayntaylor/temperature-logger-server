@@ -40,7 +40,7 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-Copy `.env.example` to `.env` and fill in real values (DB credentials, SMTP password, alert recipient).
+Copy `.env.example` to `.env` and fill in real values (DB credentials). Generate a `CONFIG_ENCRYPTION_KEY` with `python scripts/generate_config_key.py` and add that too - it encrypts the SMTP password stored in the database. Everything else notification-related (SMTP server/port/user/password, alert recipient, inactivity hours) is configured from the Notification Config page, not `.env`.
 
 ## Running the API
 
@@ -97,7 +97,7 @@ No other code changes should be needed; every page reads its text via `useTransl
 
 ## Running the inactivity check
 
-`scripts/inactivity_check.py` queries the most recent `temperature_data` row; if nothing has come in for `INACTIVITY_HOURS` (default 4), it emails an alert once and writes `var/db_inactivity_alerted.flag` so it doesn't re-send every run. The flag clears automatically once data resumes.
+`scripts/inactivity_check.py` queries the most recent `temperature_data` row; if nothing has come in for the configured inactivity hours (set on the Notification Config page, default 5), it emails an alert once and writes `var/db_inactivity_alerted.flag` so it doesn't re-send every run. The flag clears automatically once data resumes.
 
 It resolves the repo root and loads `.env` from `__file__`, so it can be invoked from any working directory, e.g. via cron:
 

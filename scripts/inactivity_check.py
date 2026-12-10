@@ -14,9 +14,8 @@ sys.path.insert(0, str(REPO_ROOT))
 load_dotenv(REPO_ROOT / ".env")
 
 from app.db_config import get_db_config
+from app.notification_config import get_notification_config_for_api
 from app.notifications import send_missed_data_notification
-
-inactivity_hours = int(os.environ.get("INACTIVITY_HOURS", "5"))
 
 ALERT_STATE_FILE = REPO_ROOT / "var" / "db_inactivity_alerted.flag"
 
@@ -51,13 +50,23 @@ def check_inactivity():
     if not last_time:
         return
 
+    inactivity_hours = get_notification_config_for_api()["inactivity_hours"]
+
     now = datetime.now()
     if now - last_time >= timedelta(hours=inactivity_hours):
         if not os.path.exists(ALERT_STATE_FILE):
             print(f"No activity since {last_time}. Triggering action!")
-            send_missed_data_notification(last_time)
-            ALERT_STATE_FILE.parent.mkdir(exist_ok=True)
-            open(ALERT_STATE_FILE, "w").close()
+            try:
+                send_missed_data_notification(last_time)
+            except Exception as e:
+                # Already recorded to notification_config.last_send_error for
+                # the config page. Don't mark as alerted - leave the flag
+                # file unwritten so the next run retries the send instead of
+                # the failure going unnoticed until the device checks in.
+                print(f"Failed to send missed-data notification: {e}")
+            else:
+                ALERT_STATE_FILE.parent.mkdir(exist_ok=True)
+                open(ALERT_STATE_FILE, "w").close()
     else:
         if os.path.exists(ALERT_STATE_FILE):
             os.remove(ALERT_STATE_FILE)

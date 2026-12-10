@@ -1,40 +1,99 @@
-"""Avoid hardcoding your APP_PASSWORD directly into scripts that you plan 
-to share or push to version control (like GitHub). Instead, store it as an 
-environment variable using os.environ.get("SMTP_PASSWORD") 
-or a .env file with the python-dotenv library"""
-
-import os
+import logging
 import smtplib
-from email.message import EmailMessage
 from datetime import datetime
+from email.message import EmailMessage
+
+from .notification_config import get_notification_config_for_sending, record_notification_send_result
 from .reset_reasons import get_reset_from_code
 
-def send_notification(subject: str, body: str) -> None:
-    
-    # Pull credentials from environment variables, or fallback to strings
-    sender_email = os.environ.get("EMAIL_USER", "")
-    app_password = os.environ.get("SMTP_PASSWORD", "")
-    recipient_email = os.environ.get("RECIPIENT_USER", "")
-    smtp_server_address = os.environ.get("SMTP_SERVER", "")
-    smtp_server_port = int(os.environ.get("SMTP_PORT", "465"))
-    
+log = logging.getLogger("greenhouse")
+
+# Keeps a bad host/port from hanging the caller (a background task, or the
+# standalone inactivity_check.py cron script) indefinitely.
+SMTP_TIMEOUT_SECONDS = 10
+
+
+def send_email(
+    subject: str,
+    body: str,
+    *,
+    smtp_server: str,
+    smtp_port: int,
+    smtp_user: str,
+    smtp_password: str,
+    recipient_email: str,
+) -> None:
+    """Connects and sends one email. Raises on any failure (bad credentials,
+    unreachable host, rejected recipient, etc.) - callers decide how to
+    report that."""
     msg = EmailMessage()
     msg["Subject"] = subject
-    msg["From"] = sender_email
+    msg["From"] = smtp_user
     msg["To"] = recipient_email
     msg.set_content(body)
 
-    with smtplib.SMTP_SSL(smtp_server_address, smtp_server_port) as smtp:
-        smtp.login(sender_email, app_password)
+    with smtplib.SMTP_SSL(smtp_server, smtp_port, timeout=SMTP_TIMEOUT_SECONDS) as smtp:
+        smtp.login(smtp_user, smtp_password)
         smtp.send_message(msg)
+
+
+def _send_configured_notification(subject: str, body: str) -> None:
+    """Sends using the saved notification config, recording success/failure
+    to notification_config.last_send_error so the config page always
+    reflects whether the automated pipeline is actually working - this also
+    catches a stale encryption key, since decrypting the stored password
+    happens inside this same try block."""
+    try:
+        config = get_notification_config_for_sending()
+        if config is None:
+            log.warning("Notification not sent (no notification config saved yet): %s", subject)
+            return
+        send_email(
+            subject,
+            body,
+            smtp_server=config["smtp_server"],
+            smtp_port=config["smtp_port"],
+            smtp_user=config["smtp_user"],
+            smtp_password=config["smtp_password"],
+            recipient_email=config["recipient_email"],
+        )
+    except Exception as e:
+        record_notification_send_result(str(e))
+        raise
+    else:
+        record_notification_send_result(None)
+
 
 def send_reset_error_notification(error_code: int, time: str):
     codeText = get_reset_from_code(error_code)
     subject = "Temperature Logger Reset Error"
     body = f"The temperature logger received an anomalous reset code at {time}.  The error code was {error_code}: {codeText}"
-    send_notification(subject, body)
+    _send_configured_notification(subject, body)
+
 
 def send_missed_data_notification(lastTime: datetime):
     subject = "Temperature Logger Missing Data"
     body = f"The temperature logger has not received data for a while.  The last time the device checked in was {lastTime}."
-    send_notification(subject, body)
+    _send_configured_notification(subject, body)
+
+
+def send_test_email(
+    *, smtp_server: str, smtp_port: int, smtp_user: str, smtp_password: str, recipient_email: str
+) -> None:
+    """Used by the notification config page's "Send Test Email" button.
+    Deliberately doesn't touch last_send_error - that field reflects the
+    automated pipeline's health, not an ad hoc manual test."""
+    subject = "Sprout Watch Test Email"
+    body = (
+        "This is a test email from Sprout Watch's notification settings page. "
+        "If you received this, your SMTP configuration is working."
+    )
+    send_email(
+        subject,
+        body,
+        smtp_server=smtp_server,
+        smtp_port=smtp_port,
+        smtp_user=smtp_user,
+        smtp_password=smtp_password,
+        recipient_email=recipient_email,
+    )
