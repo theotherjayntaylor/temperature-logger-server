@@ -10,9 +10,15 @@ Companion project: [temperature-logger-sensor](https://github.com/theotherjaynta
 | --- | --- |
 | ![Temperatures page](docs/screenshots/temperatures.png) | ![Yearly Trend page](docs/screenshots/yearly-trend.png) |
 
-| Sensor Names | Reset History |
+| Sensor Config | Reset History |
 | --- | --- |
-| ![Sensor Names page](docs/screenshots/sensor-names.png) | ![Reset History page](docs/screenshots/reset-history.png) |
+| ![Sensor Config page](docs/screenshots/sensor-config.png) | ![Reset History page](docs/screenshots/reset-history.png) |
+
+| Notifications |
+| --- |
+| ![Notifications page](docs/screenshots/notifications.png) |
+
+*(Taken from a local dev instance with test data; the SMTP user/recipient in the Notifications screenshot are placeholders, not a real address.)*
 
 ## Layout
 
@@ -21,10 +27,13 @@ app/                  FastAPI application package
   main.py             Routes + static frontend serving
   db.py               Query building / DB access (was db_handler.py)
   db_config.py         Shared MariaDB connection settings
+  notification_config.py  Notification settings CRUD (separate from db.py to avoid a circular import)
   notifications.py    Email alerts
+  crypto.py            Encrypts the SMTP password stored in notification_config
   reset_reasons.py     ESP reset-code -> human text lookup
 scripts/
   inactivity_check.py  Standalone script; checks for missed data, meant to run on a schedule (cron)
+  generate_config_key.py  One-off: prints a new CONFIG_ENCRYPTION_KEY
 client/                React/TypeScript frontend source (Vite) - see "Frontend" below
 frontend/              Built React app (deploy artifact, not source - populated by `npm run build` in client/)
 db/
@@ -40,7 +49,7 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-Copy `.env.example` to `.env` and fill in real values (DB credentials). Generate a `CONFIG_ENCRYPTION_KEY` with `python scripts/generate_config_key.py` and add that too - it encrypts the SMTP password stored in the database. Everything else notification-related (SMTP server/port/user/password, alert recipient, inactivity hours) is configured from the Notification Config page, not `.env`.
+Copy `.env.example` to `.env` and fill in real values (DB credentials). Generate a `CONFIG_ENCRYPTION_KEY` with `python scripts/generate_config_key.py` and add that too - it encrypts the SMTP password stored in the database. Everything else notification-related (SMTP server/port/user/password, alert recipient, inactivity hours) is configured from the Notifications page, not `.env` (see "Notifications" below).
 
 ## Running the API
 
@@ -95,9 +104,19 @@ UI text goes through [react-i18next](https://react.i18next.com/), with strings i
 
 No other code changes should be needed; every page reads its text via `useTranslation()`, and `AppThemeProvider` picks the MUI locale from the current i18next language automatically.
 
+## Notifications
+
+SMTP server/port/user/password, the alert recipient, and the inactivity threshold are all set from the **Notifications** page, not `.env`. The password is encrypted at rest (`app/crypto.py`, Fernet) with a key that lives only in `CONFIG_ENCRYPTION_KEY` (see Setup) - it's never sent back to the browser, only whether one is saved and whether it currently decrypts.
+
+The page surfaces two independent problems, since a broken notification pipeline is otherwise invisible until you need it:
+- A live check on page load, if the stored password no longer decrypts (usually a rotated `CONFIG_ENCRYPTION_KEY`).
+- A persisted "last send failed" error from the real automated pipeline (reset/missed-data emails), cleared on the next successful send.
+
+Saving opens a confirmation dialog with an independent **Send Test Email** action - it sends with whatever's currently in the form (falling back to the saved password if you left that field blank) without writing anything to the database, and without affecting the persisted error above.
+
 ## Running the inactivity check
 
-`scripts/inactivity_check.py` queries the most recent `temperature_data` row; if nothing has come in for the configured inactivity hours (set on the Notification Config page, default 5), it emails an alert once and writes `var/db_inactivity_alerted.flag` so it doesn't re-send every run. The flag clears automatically once data resumes.
+`scripts/inactivity_check.py` queries the most recent `temperature_data` row; if nothing has come in for the configured inactivity hours (set on the Notifications page, default 5), it emails an alert once and writes `var/db_inactivity_alerted.flag` so it doesn't re-send every run. The flag clears automatically once data resumes.
 
 It resolves the repo root and loads `.env` from `__file__`, so it can be invoked from any working directory, e.g. via cron:
 
