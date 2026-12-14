@@ -1,15 +1,11 @@
 import { useMemo, useState } from 'react'
 import {
   Alert,
+  Box,
   Button,
   IconButton,
   Paper,
   Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableRow,
   TextField,
   Typography,
 } from '@mui/material'
@@ -84,6 +80,37 @@ export function SensorNamesPage() {
 
   const hasEdits = Object.keys(edits).length > 0 || Object.keys(colorEdits).length > 0
 
+  const renderColorSwatches = (sensorId: string, selectedColor: string, index: number) => {
+    const usedByOthers = new Set(effectiveColors.filter((_, i) => i !== index))
+    return CHART_COLORS.map((color, colorIndex) => {
+      const selected = color === selectedColor
+      const disabled = !selected && usedByOthers.has(color)
+      const colorName = t(`sensorNames.colorNames.${CHART_COLOR_NAMES[colorIndex]}`)
+      return (
+        <IconButton
+          key={color}
+          size="small"
+          disabled={disabled}
+          aria-label={t('sensorNames.colorSwatchLabel', {
+            color: colorName,
+            selected: selected ? t('sensorNames.colorSelected') : '',
+            unavailable: disabled ? t('sensorNames.colorUnavailable') : '',
+          })}
+          title={colorName}
+          onClick={() => setColorEdits((prev) => ({ ...prev, [sensorId]: color }))}
+          sx={{
+            width: 24,
+            height: 24,
+            bgcolor: color,
+            border: selected ? '2px solid white' : '2px solid transparent',
+            '&:hover': { bgcolor: color },
+            '&.Mui-disabled': { bgcolor: color, opacity: 0.25 },
+          }}
+        />
+      )
+    })
+  }
+
   return (
     <Paper sx={{ p: 2, maxWidth: '57.8125rem', mx: 'auto' }}>
       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
@@ -120,62 +147,31 @@ export function SensorNamesPage() {
         </Alert>
       )}
 
-      <Table size="small">
-        <TableHead>
-          <TableRow>
-            <TableCell>{t('sensorNames.sensorIdColumn')}</TableCell>
-            <TableCell>{t('sensorNames.colorColumn')}</TableCell>
-            <TableCell>{t('sensorNames.nameColumn')}</TableCell>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {sensors.map((s, index) => {
-            const value = edits[s.sensor_id] ?? s.sensor_name ?? ''
-            const selectedColor = effectiveColors[index]
-            const usedByOthers = new Set(effectiveColors.filter((_, i) => i !== index))
+      <Stack spacing={1.5}>
+        {sensors.map((s, index) => {
+          const value = edits[s.sensor_id] ?? s.sensor_name ?? ''
+          const selectedColor = effectiveColors[index]
 
-            return (
-              <TableRow key={s.sensor_id}>
-                <TableCell sx={{ fontFamily: 'monospace', fontSize: '1rem', color: selectedColor }}>
-                  {s.sensor_id}
-                </TableCell>
-                <TableCell>
-                  <Stack direction="row" spacing={0.5}>
-                    {CHART_COLORS.map((color, colorIndex) => {
-                      const selected = color === selectedColor
-                      const disabled = !selected && usedByOthers.has(color)
-                      const colorName = t(`sensorNames.colorNames.${CHART_COLOR_NAMES[colorIndex]}`)
-                      return (
-                        <IconButton
-                          key={color}
-                          size="small"
-                          disabled={disabled}
-                          aria-label={t('sensorNames.colorSwatchLabel', {
-                            color: colorName,
-                            selected: selected ? t('sensorNames.colorSelected') : '',
-                            unavailable: disabled ? t('sensorNames.colorUnavailable') : '',
-                          })}
-                          title={colorName}
-                          onClick={() =>
-                            setColorEdits((prev) => ({ ...prev, [s.sensor_id]: color }))
-                          }
-                          sx={{
-                            width: 24,
-                            height: 24,
-                            bgcolor: color,
-                            border: selected ? '2px solid white' : '2px solid transparent',
-                            '&:hover': { bgcolor: color },
-                            '&.Mui-disabled': { bgcolor: color, opacity: 0.25 },
-                          }}
-                        />
-                      )
-                    })}
-                  </Stack>
-                </TableCell>
-                <TableCell>
+          return (
+            <Paper key={s.sensor_id} variant="outlined" sx={{ p: 1.5 }}>
+              {/* Each field has its own minWidth and wraps onto a new line, in
+                  this DOM order, once the row runs out of room - no fixed
+                  breakpoint, so it degrades smoothly at any viewport width. */}
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'center' }}>
+                <Box sx={{ minWidth: '11rem', flexShrink: 0 }}>
+                  <Typography variant="caption" color="text.secondary" component="div">
+                    {t('sensorNames.sensorIdColumn')}
+                  </Typography>
+                  <Typography sx={{ fontFamily: 'monospace', fontSize: '1rem', color: selectedColor }}>
+                    {s.sensor_id}
+                  </Typography>
+                </Box>
+
+                <Box sx={{ minWidth: '14rem', flexGrow: 1 }}>
                   <TextField
                     size="small"
                     fullWidth
+                    label={t('sensorNames.nameColumn')}
                     value={value}
                     placeholder={t('sensorNames.unnamedPlaceholder')}
                     slotProps={{ htmlInput: { maxLength: SENSOR_NAME_MAX_LENGTH } }}
@@ -183,12 +179,21 @@ export function SensorNamesPage() {
                       setEdits((prev) => ({ ...prev, [s.sensor_id]: e.target.value }))
                     }
                   />
-                </TableCell>
-              </TableRow>
-            )
-          })}
-        </TableBody>
-      </Table>
+                </Box>
+
+                <Box sx={{ minWidth: '9rem' }}>
+                  <Typography variant="caption" color="text.secondary" component="div">
+                    {t('sensorNames.colorColumn')}
+                  </Typography>
+                  <Stack direction="row" spacing={0.5} sx={{ flexWrap: 'wrap', rowGap: 0.5 }}>
+                    {renderColorSwatches(s.sensor_id, selectedColor, index)}
+                  </Stack>
+                </Box>
+              </Box>
+            </Paper>
+          )
+        })}
+      </Stack>
 
       <SaveSuccessSnackbar
         open={showSaveSuccess}
