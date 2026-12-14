@@ -34,6 +34,7 @@ app/                  FastAPI application package
 scripts/
   inactivity_check.py  Standalone script; checks for missed data, meant to run on a schedule (cron)
   generate_config_key.py  One-off: prints a new CONFIG_ENCRYPTION_KEY
+  deploy.sh             Run on the production host to pull, build, and restart the service
 client/                React/TypeScript frontend source (Vite) - see "Frontend" below
 frontend/              Built React app (deploy artifact, not source - populated by `npm run build` in client/)
 db/
@@ -123,6 +124,18 @@ It resolves the repo root and loads `.env` from `__file__`, so it can be invoked
 ```cron
 */15 * * * * /path/to/Server/.venv/bin/python /path/to/Server/scripts/inactivity_check.py
 ```
+
+## Deploying
+
+On the production host, `scripts/deploy.sh` pulls the latest `master`, installs any new Python/Node dependencies, rebuilds the frontend (`client/` -> `frontend/`), and restarts the `fastapi-web` systemd service:
+
+```bash
+scripts/deploy.sh
+```
+
+It refuses to run if the working tree isn't on `master` or has uncommitted changes, and fails loudly (with the `journalctl` command to check) if the service isn't active afterward. Restarting the service needs `sudo`; either run the script with a user that can `sudo systemctl restart fastapi-web` (you'll be prompted for a password unless that command is allow-listed in `sudoers`), or run just that one line yourself if you'd rather not grant it.
+
+It does **not** touch the database - if the release includes a schema change, apply that by hand first (see "Database" below).
 
 ## Database
 
