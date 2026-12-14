@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   AppBar,
   Box,
+  CircularProgress,
   Container,
   Drawer,
   IconButton,
@@ -26,11 +27,17 @@ import NotificationsIcon from '@mui/icons-material/Notifications'
 import TimelineIcon from '@mui/icons-material/Timeline'
 import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { GreenhouseIcon } from './components/GreenhouseIcon'
-import { TemperaturesPage } from './pages/TemperaturesPage'
-import { YearlyTrendPage } from './pages/YearlyTrendPage'
-import { SensorNamesPage } from './pages/SensorNamesPage'
-import { ResetsPage } from './pages/ResetsPage'
-import { NotificationConfigPage } from './pages/NotificationConfigPage'
+
+// Each page is its own chunk, fetched on first visit instead of all being
+// bundled (and downloaded) together - recharts and the date pickers in
+// particular are heavy, and most visits only ever need one or two pages.
+const TemperaturesPage = lazy(() => import('./pages/TemperaturesPage').then((m) => ({ default: m.TemperaturesPage })))
+const YearlyTrendPage = lazy(() => import('./pages/YearlyTrendPage').then((m) => ({ default: m.YearlyTrendPage })))
+const SensorNamesPage = lazy(() => import('./pages/SensorNamesPage').then((m) => ({ default: m.SensorNamesPage })))
+const ResetsPage = lazy(() => import('./pages/ResetsPage').then((m) => ({ default: m.ResetsPage })))
+const NotificationConfigPage = lazy(() =>
+  import('./pages/NotificationConfigPage').then((m) => ({ default: m.NotificationConfigPage })),
+)
 
 // `labelKey` looks up the display label in nav.* at render time, so the tab
 // order and routing stay fixed while the visible text follows the language.
@@ -131,14 +138,22 @@ function App() {
     <Box>
       <NavBar />
       <Container sx={{ py: 3 }}>
-        <Routes>
-          <Route path="/" element={<Navigate to="/temperatures" replace />} />
-          <Route path="/temperatures" element={<TemperaturesPage />} />
-          <Route path="/yearly-trend" element={<YearlyTrendPage />} />
-          <Route path="/sensors" element={<SensorNamesPage />} />
-          <Route path="/resets" element={<ResetsPage />} />
-          <Route path="/notifications" element={<NotificationConfigPage />} />
-        </Routes>
+        <Suspense
+          fallback={
+            <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
+              <CircularProgress />
+            </Box>
+          }
+        >
+          <Routes>
+            <Route path="/" element={<Navigate to="/temperatures" replace />} />
+            <Route path="/temperatures" element={<TemperaturesPage />} />
+            <Route path="/yearly-trend" element={<YearlyTrendPage />} />
+            <Route path="/sensors" element={<SensorNamesPage />} />
+            <Route path="/resets" element={<ResetsPage />} />
+            <Route path="/notifications" element={<NotificationConfigPage />} />
+          </Routes>
+        </Suspense>
       </Container>
     </Box>
   )
