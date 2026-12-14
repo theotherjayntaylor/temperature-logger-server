@@ -15,7 +15,7 @@ load_dotenv(REPO_ROOT / ".env")
 
 from app.db_config import get_db_config
 from app.notification_config import get_notification_config_for_api
-from app.notifications import send_missed_data_notification
+from app.notifications import send_data_recovered_notification, send_missed_data_notification
 
 ALERT_STATE_FILE = REPO_ROOT / "var" / "db_inactivity_alerted.flag"
 
@@ -66,10 +66,25 @@ def check_inactivity():
                 print(f"Failed to send missed-data notification: {e}")
             else:
                 ALERT_STATE_FILE.parent.mkdir(exist_ok=True)
-                open(ALERT_STATE_FILE, "w").close()
+                # Records when the device was last seen before the outage, so
+                # the recovery notification can report how long it was down.
+                ALERT_STATE_FILE.write_text(last_time.isoformat())
     else:
         if os.path.exists(ALERT_STATE_FILE):
-            os.remove(ALERT_STATE_FILE)
+            down_since = None
+            try:
+                down_since = datetime.fromisoformat(ALERT_STATE_FILE.read_text().strip())
+            except ValueError:
+                pass  # Flag file predates this field, or is otherwise unreadable.
+
+            try:
+                send_data_recovered_notification(down_since, last_time)
+            except Exception as e:
+                # Same retry-on-failure approach as the alert above: leave the
+                # flag in place so the next run tries the recovery email again.
+                print(f"Failed to send data-recovered notification: {e}")
+            else:
+                os.remove(ALERT_STATE_FILE)
 
 
 if __name__ == "__main__":

@@ -38,6 +38,7 @@ interface FormState {
 interface ToggleState {
   reset_alerts_enabled: boolean
   inactivity_alerts_enabled: boolean
+  recovery_alerts_enabled: boolean
 }
 
 const EMPTY_EDITS: Partial<FormState> = {}
@@ -61,6 +62,8 @@ export function NotificationConfigPage() {
   const resetAlertsEnabled = toggleEdits.reset_alerts_enabled ?? (config?.reset_alerts_enabled ?? true)
   const inactivityAlertsEnabled =
     toggleEdits.inactivity_alerts_enabled ?? (config?.inactivity_alerts_enabled ?? true)
+  const recoveryAlertsEnabled =
+    toggleEdits.recovery_alerts_enabled ?? (config?.recovery_alerts_enabled ?? true)
 
   const inactivityHours = edits.inactivity_hours ?? (config ? String(config.inactivity_hours) : '')
   const smtpServer = edits.smtp_server ?? (config?.smtp_server ?? '')
@@ -90,6 +93,7 @@ export function NotificationConfigPage() {
     recipient_email: recipientEmail,
     reset_alerts_enabled: resetAlertsEnabled,
     inactivity_alerts_enabled: inactivityAlertsEnabled,
+    recovery_alerts_enabled: recoveryAlertsEnabled,
     ...(smtpPassword.trim() !== '' ? { smtp_password: smtpPassword } : {}),
   })
 
@@ -125,7 +129,7 @@ export function NotificationConfigPage() {
         {t('notificationConfig.intro')}
       </Typography>
 
-      <Stack direction="row" spacing={3} sx={{ mb: 2 }}>
+      <Stack direction="row" spacing={3} useFlexGap sx={{ mb: 2, flexWrap: 'wrap' }}>
         <FormControlLabel
           control={
             <Switch
@@ -145,6 +149,17 @@ export function NotificationConfigPage() {
             />
           }
           label={t('notificationConfig.inactivityAlertsLabel')}
+        />
+        <FormControlLabel
+          control={
+            <Switch
+              checked={recoveryAlertsEnabled}
+              onChange={(e) =>
+                setToggleEdits((prev) => ({ ...prev, recovery_alerts_enabled: e.target.checked }))
+              }
+            />
+          }
+          label={t('notificationConfig.recoveryAlertsLabel')}
         />
       </Stack>
 

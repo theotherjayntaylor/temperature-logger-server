@@ -61,6 +61,7 @@
     "intro": "Get notified by email if a sensor goes quiet or a device resets unexpectedly.",
     "resetAlertsLabel": "Device reset alerts",
     "inactivityAlertsLabel": "Missed data alerts",
+    "recoveryAlertsLabel": "Data resumed alerts",
     "loadError": "Failed to load notification settings.",
     "saveError": "Failed to save notification settings.",
     "inactivityHoursLabel": "Inactivity hours",

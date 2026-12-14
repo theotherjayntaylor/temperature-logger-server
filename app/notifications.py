@@ -83,6 +83,18 @@ def send_missed_data_notification(lastTime: datetime):
     _send_configured_notification(subject, body, enabled_key="inactivity_alerts_enabled")
 
 
+def send_data_recovered_notification(downSince: datetime | None, recoveredAt: datetime):
+    subject = "Temperature Logger Back Online"
+    if downSince is not None:
+        body = (
+            f"The temperature logger has resumed sending data. It checked in at {recoveredAt}, "
+            f"after being unreachable since {downSince}."
+        )
+    else:
+        body = f"The temperature logger has resumed sending data. It checked in at {recoveredAt}."
+    _send_configured_notification(subject, body, enabled_key="recovery_alerts_enabled")
+
+
 def send_test_email(
     *, smtp_server: str, smtp_port: int, smtp_user: str, smtp_password: str, recipient_email: str
 ) -> None:

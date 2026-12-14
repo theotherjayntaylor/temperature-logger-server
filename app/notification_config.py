@@ -31,6 +31,7 @@ class NotificationConfigUpdate(BaseModel):
     recipient_email: str
     reset_alerts_enabled: bool
     inactivity_alerts_enabled: bool
+    recovery_alerts_enabled: bool
     # Blank/omitted means "keep the currently stored password" - the frontend
     # never receives the real value, so it has no other way to resend it.
     smtp_password: Optional[str] = None
@@ -69,6 +70,7 @@ def get_notification_config_for_api() -> dict:
             "recipient_email": "",
             "reset_alerts_enabled": True,
             "inactivity_alerts_enabled": True,
+            "recovery_alerts_enabled": True,
             "password_set": False,
             "password_decryptable": False,
             "last_send_error": None,
@@ -91,6 +93,7 @@ def get_notification_config_for_api() -> dict:
         "recipient_email": row["recipient_email"],
         "reset_alerts_enabled": bool(row["reset_alerts_enabled"]),
         "inactivity_alerts_enabled": bool(row["inactivity_alerts_enabled"]),
+        "recovery_alerts_enabled": bool(row["recovery_alerts_enabled"]),
         "password_set": password_set,
         "password_decryptable": password_decryptable,
         "last_send_error": row["last_send_error"],
@@ -113,6 +116,7 @@ def get_notification_config_for_sending() -> Optional[dict]:
         "recipient_email": row["recipient_email"],
         "reset_alerts_enabled": bool(row["reset_alerts_enabled"]),
         "inactivity_alerts_enabled": bool(row["inactivity_alerts_enabled"]),
+        "recovery_alerts_enabled": bool(row["recovery_alerts_enabled"]),
     }
 
 
@@ -129,8 +133,8 @@ def update_notification_config(update: NotificationConfigUpdate) -> dict:
             cur.execute(
                 "INSERT INTO notification_config "
                 "(id, inactivity_hours, smtp_server, smtp_port, smtp_user, smtp_password, recipient_email, "
-                "reset_alerts_enabled, inactivity_alerts_enabled) "
-                "VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "reset_alerts_enabled, inactivity_alerts_enabled, recovery_alerts_enabled) "
+                "VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     update.inactivity_hours,
                     update.smtp_server,
@@ -140,13 +144,14 @@ def update_notification_config(update: NotificationConfigUpdate) -> dict:
                     update.recipient_email,
                     update.reset_alerts_enabled,
                     update.inactivity_alerts_enabled,
+                    update.recovery_alerts_enabled,
                 ),
             )
         elif update.smtp_password:
             cur.execute(
                 "UPDATE notification_config SET inactivity_hours=?, smtp_server=?, smtp_port=?, "
                 "smtp_user=?, smtp_password=?, recipient_email=?, reset_alerts_enabled=?, "
-                "inactivity_alerts_enabled=? WHERE id = 1",
+                "inactivity_alerts_enabled=?, recovery_alerts_enabled=? WHERE id = 1",
                 (
                     update.inactivity_hours,
                     update.smtp_server,
@@ -156,13 +161,14 @@ def update_notification_config(update: NotificationConfigUpdate) -> dict:
                     update.recipient_email,
                     update.reset_alerts_enabled,
                     update.inactivity_alerts_enabled,
+                    update.recovery_alerts_enabled,
                 ),
             )
         else:
             cur.execute(
                 "UPDATE notification_config SET inactivity_hours=?, smtp_server=?, smtp_port=?, "
-                "smtp_user=?, recipient_email=?, reset_alerts_enabled=?, inactivity_alerts_enabled=? "
-                "WHERE id = 1",
+                "smtp_user=?, recipient_email=?, reset_alerts_enabled=?, inactivity_alerts_enabled=?, "
+                "recovery_alerts_enabled=? WHERE id = 1",
                 (
                     update.inactivity_hours,
                     update.smtp_server,
@@ -171,6 +177,7 @@ def update_notification_config(update: NotificationConfigUpdate) -> dict:
                     update.recipient_email,
                     update.reset_alerts_enabled,
                     update.inactivity_alerts_enabled,
+                    update.recovery_alerts_enabled,
                 ),
             )
         conn.commit()

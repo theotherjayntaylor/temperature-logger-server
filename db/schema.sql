@@ -33,6 +33,7 @@ CREATE TABLE `notification_config` (
   `recipient_email` varchar(255) NOT NULL,
   `reset_alerts_enabled` tinyint(1) NOT NULL DEFAULT 1,
   `inactivity_alerts_enabled` tinyint(1) NOT NULL DEFAULT 1,
+  `recovery_alerts_enabled` tinyint(1) NOT NULL DEFAULT 1,
   `last_send_error` text DEFAULT NULL,
   `last_send_error_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),

@@ -116,6 +116,7 @@ export interface NotificationConfig {
   recipient_email: string
   reset_alerts_enabled: boolean
   inactivity_alerts_enabled: boolean
+  recovery_alerts_enabled: boolean
   // The password itself is never sent to the browser - only whether one is
   // saved, and whether it can currently be decrypted (false usually means
   // CONFIG_ENCRYPTION_KEY changed since it was saved).
@@ -133,6 +134,7 @@ export interface NotificationConfigUpdate {
   recipient_email: string
   reset_alerts_enabled: boolean
   inactivity_alerts_enabled: boolean
+  recovery_alerts_enabled: boolean
   // Blank/omitted keeps the currently saved password.
   smtp_password?: string
 }

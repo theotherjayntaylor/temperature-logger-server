@@ -116,7 +116,7 @@ Saving opens a confirmation dialog with an independent **Send Test Email** actio
 
 ## Running the inactivity check
 
-`scripts/inactivity_check.py` queries the most recent `temperature_data` row; if nothing has come in for the configured inactivity hours (set on the Notifications page, default 5), it emails an alert once and writes `var/db_inactivity_alerted.flag` so it doesn't re-send every run. The flag clears automatically once data resumes.
+`scripts/inactivity_check.py` queries the most recent `temperature_data` row; if nothing has come in for the configured inactivity hours (set on the Notifications page, default 5), it emails an alert once and writes `var/db_inactivity_alerted.flag` (recording the last-known-good check-in time) so it doesn't re-send every run. Once data resumes, it emails a separate "back online" notification - reporting how long the sensor was down, read from that flag file - then clears the flag. Each of the three alert types (device reset, missed data, back online) can be toggled independently on the Notifications page.
 
 It resolves the repo root and loads `.env` from `__file__`, so it can be invoked from any working directory, e.g. via cron:
 
