@@ -18,10 +18,17 @@ class SensorReading(BaseModel):
     value: float
 
 
+class HealthData(BaseModel):
+    lastResetReason: Optional[str] = None
+    rssi: Optional[int] = None
+    batteryRestingMillivolts: Optional[int] = None
+    batteryUnderLoadMillivolts: Optional[int] = None
+
+
 class TemperaturePayload(BaseModel):
     sensorData: List[SensorReading]
     intervalms: float
-    lastResetReason: Optional[str] = None
+    health: Optional[HealthData] = None
 
 
 class SensorNameUpdate(BaseModel):
@@ -122,7 +129,7 @@ def _notify_reset(reset_reason: str, time_received: str):
         log.exception("Failed to send reset notification")
 
 
-def store_temperature_data(rows, reset_reason, background_tasks: BackgroundTasks):
+def store_temperature_data(rows, health: Optional[HealthData], background_tasks: BackgroundTasks):
     if not rows:
         return
     statements = [(
@@ -131,14 +138,22 @@ def store_temperature_data(rows, reset_reason, background_tasks: BackgroundTasks
         rows,
     )]
 
-    is_loggable_reset = reset_reason != None
+    reset_reason = health.lastResetReason if health else None
     is_notifyable_reset = reset_reason not in (None, "0", "1", "8")
 
-    if is_loggable_reset:
-        statements.append((
-            "INSERT INTO resets (reason_id, reported_time) VALUES (?, NOW())",
+    # Every upload gets a health row, reset or not - reason_id is just null
+    # when there's nothing to report.
+    statements.append((
+        "INSERT INTO device_health "
+        "(reason_id, reported_time, rssi, battery_resting_millivolts, battery_under_load_millivolts) "
+        "VALUES (?, NOW(), ?, ?, ?)",
+        (
             reset_reason,
-        ))
+            health.rssi if health else None,
+            health.batteryRestingMillivolts if health else None,
+            health.batteryUnderLoadMillivolts if health else None,
+        ),
+    ))
 
     query_db(log, statements)
 
@@ -220,11 +235,11 @@ def fetch_sensors():
     ))
 
 
-def fetch_resets():
-    rows = query_db(log, "SELECT * FROM resets ORDER BY reported_time DESC")
+def fetch_device_health():
+    rows = query_db(log, "SELECT * FROM device_health ORDER BY reported_time DESC")
     for row in rows:
-        row["reason_text"] = get_reset_from_code(int(row["reason_id"]))
-    return rows
+        row["reason_text"] = get_reset_from_code(int(row["reason_id"])) if row["reason_id"] is not None else None
+    return {"entries": rows}
 
 def upsert_sensors(payload: List[SensorNameUpdate]):
     rows: list[tuple[str, Optional[str], Optional[str]]] = []

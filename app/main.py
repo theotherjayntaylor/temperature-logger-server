@@ -11,7 +11,7 @@ from pathlib import Path
 load_dotenv()
 
 from .crypto import ConfigEncryptionKeyMissing
-from .db import TemperaturePayload, build_rows, store_temperature_data, fetch_temperatures, fetch_sensors, upsert_sensors, fetch_resets, fetch_weekly_extremes, SensorNameUpdate
+from .db import TemperaturePayload, build_rows, store_temperature_data, fetch_temperatures, fetch_sensors, upsert_sensors, fetch_device_health, fetch_weekly_extremes, SensorNameUpdate
 from .notification_config import NotificationConfigUpdate, get_notification_config_for_api, get_notification_config_for_sending, update_notification_config
 from .notifications import send_test_email
 
@@ -24,7 +24,7 @@ app = FastAPI()
 def receive_temperatures(payload: TemperaturePayload, background_tasks: BackgroundTasks):
     received_at = time.time()
     rows = build_rows(payload, received_at)
-    store_temperature_data(rows, payload.lastResetReason, background_tasks)
+    store_temperature_data(rows, payload.health, background_tasks)
     return {"status": "ok", "stored": len(rows)}
     
 
@@ -49,9 +49,9 @@ def update_sensor_names(payload: List[SensorNameUpdate]):
     return upsert_sensors(payload)
 
 
-@app.get("/api/resets")
-def get_resets():
-    return fetch_resets()
+@app.get("/api/health")
+def get_health():
+    return fetch_device_health()
 
 
 @app.get("/api/temperatures/weekly")

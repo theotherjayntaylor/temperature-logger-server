@@ -42,15 +42,20 @@ CREATE TABLE `notification_config` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
--- Table structure for table `resets`
+-- Table structure for table `device_health`
 --
 
-DROP TABLE IF EXISTS `resets`;
+DROP TABLE IF EXISTS `device_health`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `resets` (
+CREATE TABLE `device_health` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
   `reason_id` tinyint(4) DEFAULT NULL,
-  `reported_time` datetime DEFAULT NULL
+  `reported_time` datetime DEFAULT NULL,
+  `rssi` smallint(6) DEFAULT NULL,
+  `battery_resting_millivolts` smallint(6) DEFAULT NULL,
+  `battery_under_load_millivolts` smallint(6) DEFAULT NULL,
+  PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
