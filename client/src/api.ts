@@ -98,14 +98,23 @@ export const ResetReason = {
 } as const
 export type ResetReason = (typeof ResetReason)[keyof typeof ResetReason]
 
-export interface ResetEntry {
-  reason_id: ResetReason
+export interface HealthEntry {
+  id: number
+  reason_id: ResetReason | null
   reported_time: string
-  reason_text: string
+  reason_text: string | null
+  rssi: number | null
+  battery_resting_millivolts: number | null
+  battery_under_load_millivolts: number | null
 }
 
-export function fetchResets(): Promise<ResetEntry[]> {
-  return getJson('/api/resets')
+interface HealthResponse {
+  entries: HealthEntry[]
+}
+
+// Newest first, matching the server's ORDER BY reported_time DESC.
+export function fetchHealth(): Promise<HealthEntry[]> {
+  return getJson<HealthResponse>('/api/health').then((r) => r.entries)
 }
 
 export interface NotificationConfig {

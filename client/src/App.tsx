@@ -20,8 +20,8 @@ import {
 } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
 import DeviceThermostatIcon from '@mui/icons-material/DeviceThermostat'
-import HistoryIcon from '@mui/icons-material/History'
 import MenuIcon from '@mui/icons-material/Menu'
+import MonitorHeartIcon from '@mui/icons-material/MonitorHeart'
 import SensorsIcon from '@mui/icons-material/Sensors'
 import NotificationsIcon from '@mui/icons-material/Notifications'
 import TimelineIcon from '@mui/icons-material/Timeline'
@@ -34,7 +34,7 @@ import { GreenhouseIcon } from './components/GreenhouseIcon'
 const TemperaturesPage = lazy(() => import('./pages/TemperaturesPage').then((m) => ({ default: m.TemperaturesPage })))
 const YearlyTrendPage = lazy(() => import('./pages/YearlyTrendPage').then((m) => ({ default: m.YearlyTrendPage })))
 const SensorNamesPage = lazy(() => import('./pages/SensorNamesPage').then((m) => ({ default: m.SensorNamesPage })))
-const ResetsPage = lazy(() => import('./pages/ResetsPage').then((m) => ({ default: m.ResetsPage })))
+const HealthPage = lazy(() => import('./pages/HealthPage').then((m) => ({ default: m.HealthPage })))
 const NotificationConfigPage = lazy(() =>
   import('./pages/NotificationConfigPage').then((m) => ({ default: m.NotificationConfigPage })),
 )
@@ -45,7 +45,7 @@ const NAV_TABS = [
   { labelKey: 'nav.temperatures', path: '/temperatures', icon: <DeviceThermostatIcon fontSize="small" /> },
   { labelKey: 'nav.yearlyTrend', path: '/yearly-trend', icon: <TimelineIcon fontSize="small" /> },
   { labelKey: 'nav.sensorNames', path: '/sensors', icon: <SensorsIcon fontSize="small" /> },
-  { labelKey: 'nav.resetHistory', path: '/resets', icon: <HistoryIcon fontSize="small" /> },
+  { labelKey: 'nav.health', path: '/health', icon: <MonitorHeartIcon fontSize="small" /> },
   { labelKey: 'nav.notificationConfig', path: '/notifications', icon: <NotificationsIcon fontSize="small" /> },
 ]
 
@@ -150,7 +150,7 @@ function App() {
             <Route path="/temperatures" element={<TemperaturesPage />} />
             <Route path="/yearly-trend" element={<YearlyTrendPage />} />
             <Route path="/sensors" element={<SensorNamesPage />} />
-            <Route path="/resets" element={<ResetsPage />} />
+            <Route path="/health" element={<HealthPage />} />
             <Route path="/notifications" element={<NotificationConfigPage />} />
           </Routes>
         </Suspense>

@@ -7,7 +7,7 @@
     "temperatures": "Temperatures",
     "yearlyTrend": "Yearly Trend",
     "sensorNames": "Sensor Config",
-    "resetHistory": "Reset History",
+    "health": "Health",
     "notificationConfig": "Notifications"
   },
   "temperatures": {
@@ -84,19 +84,20 @@
     "confirmSave": "Save",
     "saveSuccess": "Notification settings saved."
   },
-  "resets": {
-    "heading": "Reset History",
-    "reasonLabel": "Reason",
-    "allReasons": "All reasons",
-    "loadError": "Failed to load reset history.",
-    "noData": "No resets to show.",
-    "timeColumn": "Time",
-    "reasonColumn": "Reason",
-    "criticalSummary_one": "{{count}} critical reset out of {{total}} total.",
-    "criticalSummary_other": "{{count}} critical resets out of {{total}} total.",
-    "warningSummary_one": "{{count}} reset needs a closer look out of {{total}} total.",
-    "warningSummary_other": "{{count}} resets need a closer look out of {{total}} total.",
-    "allNonCritical_one": "All {{count}} reset is non-critical.",
-    "allNonCritical_other": "All {{count}} resets are non-critical."
+  "health": {
+    "heading": "Device Health",
+    "loadError": "Failed to load device health data.",
+    "noData": "No health data to show.",
+    "latestSignal": "Latest signal",
+    "latestResting": "Latest resting voltage",
+    "latestUnderLoad": "Latest under-load voltage",
+    "dbmValue": "{{value}} dBm",
+    "mvValue": "{{value}} mV",
+    "signalHeading": "Signal strength",
+    "batteryHeading": "Battery voltage",
+    "resting": "Resting",
+    "underLoad": "Under load",
+    "eventsHeading": "Recent events",
+    "noEvents": "No reset events to show."
   }
 }
