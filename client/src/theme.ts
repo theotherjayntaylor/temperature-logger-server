@@ -37,6 +37,12 @@ export const DIVERGING_COLORS = { low: '#338ced', high: '#eb6263' }
 // it reads as a fixed threshold to check against rather than another series.
 export const FREEZING_LINE_COLOR = '#64d8ff'
 
+// Health-page thresholds worth a reference line: a resting voltage below this
+// means the 18650 Li-ion needs charging soon, and Wi-Fi signal below this
+// starts seeing retries and failed uploads.
+export const BATTERY_LOW_MILLIVOLTS = 3300
+export const SIGNAL_WEAK_DBM = -75
+
 // Fixed status palette - same hex in light or dark, only the surface changes.
 export const STATUS_COLORS = {
   good: '#0aac23',

@@ -11,13 +11,23 @@ import {
   Legend,
   Line,
   LineChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts'
 import { ResetReason, fetchHealth, type HealthEntry } from '../api'
-import { CHART_BORDER_COLOR, CHART_COLORS, CHART_GRID_COLOR, CHART_SURFACE_COLOR, CHART_TEXT_COLOR, STATUS_COLORS } from '../theme'
+import {
+  BATTERY_LOW_MILLIVOLTS,
+  CHART_BORDER_COLOR,
+  CHART_COLORS,
+  CHART_GRID_COLOR,
+  CHART_SURFACE_COLOR,
+  CHART_TEXT_COLOR,
+  SIGNAL_WEAK_DBM,
+  STATUS_COLORS,
+} from '../theme'
 
 const EMPTY_ENTRIES: HealthEntry[] = []
 
@@ -133,6 +143,14 @@ export function HealthPage() {
                 stroke={CHART_GRID_COLOR}
               />
               <YAxis unit=" dBm" tick={axisTick} stroke={CHART_GRID_COLOR} />
+              <ReferenceLine
+                y={SIGNAL_WEAK_DBM}
+                ifOverflow="extendDomain"
+                stroke={STATUS_COLORS.warning}
+                strokeDasharray="4 4"
+                strokeWidth={1.5}
+                label={{ value: t('health.dbmValue', { value: SIGNAL_WEAK_DBM }), position: 'insideBottomLeft', fill: STATUS_COLORS.warning, fontSize: 12 }}
+              />
               <Tooltip
                 labelFormatter={(value) => timeTooltipLabelFormatter(String(value))}
                 formatter={(value) => t('health.dbmValue', { value })}
@@ -161,6 +179,14 @@ export function HealthPage() {
                 stroke={CHART_GRID_COLOR}
               />
               <YAxis unit=" mV" tick={axisTick} stroke={CHART_GRID_COLOR} />
+              <ReferenceLine
+                y={BATTERY_LOW_MILLIVOLTS}
+                ifOverflow="extendDomain"
+                stroke={STATUS_COLORS.warning}
+                strokeDasharray="4 4"
+                strokeWidth={1.5}
+                label={{ value: t('health.mvValue', { value: BATTERY_LOW_MILLIVOLTS }), position: 'insideBottomLeft', fill: STATUS_COLORS.warning, fontSize: 12 }}
+              />
               <Tooltip
                 labelFormatter={(value) => timeTooltipLabelFormatter(String(value))}
                 formatter={(value) => t('health.mvValue', { value })}

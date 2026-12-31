@@ -106,6 +106,7 @@ export function YearlyTrendPage() {
             <YAxis unit="°C" tick={{ fill: CHART_TEXT_COLOR }} stroke={CHART_GRID_COLOR} />
             <ReferenceLine
               y={0}
+              ifOverflow="extendDomain"
               stroke={FREEZING_LINE_COLOR}
               strokeDasharray="4 4"
               strokeWidth={1.5}
