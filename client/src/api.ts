@@ -2,6 +2,10 @@ export interface SensorName {
   sensor_id: string
   sensor_name: string | null
   color: string | null
+  // False once another sensor's config names this one as what it replaces -
+  // name/color above are still resolved (inherited) for it, so charts keep
+  // using them, but the UI should stop offering it for editing.
+  is_current: boolean
 }
 
 export interface TemperatureRow {
@@ -38,7 +42,14 @@ export function fetchSensorNames(): Promise<SensorName[]> {
   return getJson('/api/sensornames')
 }
 
-export async function updateSensorNames(updates: SensorName[]): Promise<void> {
+// What's actually writable - is_current is derived server-side, never sent.
+export interface SensorNameUpdate {
+  sensor_id: string
+  sensor_name: string | null
+  color: string | null
+}
+
+export async function updateSensorNames(updates: SensorNameUpdate[]): Promise<void> {
   const res = await fetch('/api/sensornames', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

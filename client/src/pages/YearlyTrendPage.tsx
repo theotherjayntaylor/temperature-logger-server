@@ -35,6 +35,13 @@ export function YearlyTrendPage() {
     queryFn: fetchSensorNames,
   })
   const sensorOptions = sensorNamesQuery.data ?? EMPTY_SENSORS
+  // Picking a sensor to view should only ever offer current ones - a
+  // superseded sensor_id still resolves a name (for anything that looks it
+  // up), it's just not something to newly select here.
+  const currentSensorOptions = useMemo(
+    () => sensorOptions.filter((s) => s.is_current),
+    [sensorOptions],
+  )
   const nameForSensor = useMemo(() => {
     const map = new Map(sensorOptions.map((s) => [s.sensor_id, s.sensor_name]))
     return (sensorId: string) => map.get(sensorId) ?? sensorId
@@ -42,11 +49,11 @@ export function YearlyTrendPage() {
 
   // Default to the first known sensor once the list loads, if none is selected yet.
   useEffect(() => {
-    if (!searchParams.get('sensor') && sensorOptions.length > 0) {
-      updateParams({ sensor: sensorOptions[0].sensor_id })
+    if (!searchParams.get('sensor') && currentSensorOptions.length > 0) {
+      updateParams({ sensor: currentSensorOptions[0].sensor_id })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sensorOptions])
+  }, [currentSensorOptions])
 
   const weeklyQuery = useQuery({
     queryKey: ['weeklyExtremes', selectedSensorId],
@@ -68,7 +75,7 @@ export function YearlyTrendPage() {
           onChange={(e) => updateParams({ sensor: e.target.value })}
           sx={{ minWidth: 280 }}
         >
-          {sensorOptions.map((s) => (
+          {currentSensorOptions.map((s) => (
             <MenuItem key={s.sensor_id} value={s.sensor_id}>
               {nameForSensor(s.sensor_id)}
             </MenuItem>

@@ -148,6 +148,24 @@ mariadb -u root -p greenhouse_data < db/schema.sql
 
 Regenerate it (`mariadb-dump --no-data greenhouse_data > db/schema.sql`) whenever the schema changes, and commit the update alongside whatever code change prompted it.
 
+### Replacing a sensor probe
+
+Each DS18B20 has its own fixed hardware address, so swapping in a new physical probe means a brand-new `sensor_id` starts showing up in `temperature_data` with no history of its own. `sensor_id_to_name.replaces_sensor_id` links it back to the probe it replaced, so the UI treats the two as one continuous probe without ever merging or rewriting the underlying readings:
+
+- The old probe's existing rows in `temperature_data` are never touched - they stay attributed to its original `sensor_id` permanently.
+- The **Sensor Config** page only lists *current* sensors - one that's named as another sensor's `replaces_sensor_id` stops appearing there, with nothing left to configure on it.
+- The new sensor inherits the old one's name and color automatically (unless you later give it its own), so the **Temperatures** and **Yearly Trend** charts keep using the same name/color across the swap - it reads as a continuation of the same probe, not an unrelated new one.
+
+There's no UI for this - link the two manually in the database after the new probe has reported at least once (so you know its `sensor_id`; check the Sensor Config page, where it'll show up unnamed):
+
+```sql
+INSERT INTO sensor_id_to_name (sensor_id, replaces_sensor_id)
+VALUES ('<new-sensor-id>', '<old-sensor-id>')
+ON DUPLICATE KEY UPDATE replaces_sensor_id = VALUES(replaces_sensor_id);
+```
+
+The `INSERT ... ON DUPLICATE KEY UPDATE` form works whether or not the new sensor already has a row (e.g. if you'd already named it before deciding to link it) - it won't clobber a name/color it already has. `replaces_sensor_id` is a foreign key back to this same table and can't reference its own row, so a typo'd or self-referencing ID is rejected outright rather than silently creating a bad link.
+
 ## License
 
 Apache License 2.0 — see [LICENSE](LICENSE).

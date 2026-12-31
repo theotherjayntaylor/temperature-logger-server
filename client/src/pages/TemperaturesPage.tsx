@@ -130,6 +130,13 @@ export function TemperaturesPage() {
   })
 
   const sensorOptions = sensorNamesQuery.data ?? EMPTY_SENSORS
+  // The full list resolves names/colors for every sensor_id that ever shows
+  // up in the fetched data, including a superseded one - the "Sensors"
+  // filter below just shouldn't offer those as new choices.
+  const currentSensorOptions = useMemo(
+    () => sensorOptions.filter((s) => s.is_current),
+    [sensorOptions],
+  )
   const nameForSensor = useMemo(() => {
     const map = new Map(sensorOptions.map((s) => [s.sensor_id, s.sensor_name]))
     return (sensorId: string) => map.get(sensorId) ?? sensorId
@@ -206,7 +213,7 @@ export function TemperaturesPage() {
             <Autocomplete
               multiple
               sx={{ flex: 1, minWidth: 240 }}
-              options={sensorOptions.map((s) => s.sensor_id)}
+              options={currentSensorOptions.map((s) => s.sensor_id)}
               getOptionLabel={(id) => nameForSensor(id)}
               value={selectedSensorIds}
               onChange={(_, value) => setSelectedSensorIds(value)}

@@ -11,7 +11,7 @@ import {
 } from '@mui/material'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { fetchSensorNames, updateSensorNames, type SensorName } from '../api'
+import { fetchSensorNames, updateSensorNames, type SensorName, type SensorNameUpdate } from '../api'
 import { SaveSuccessSnackbar } from '../components/SaveSuccessSnackbar'
 import { CHART_COLORS, CHART_COLOR_NAMES, effectiveSensorColor } from '../theme'
 
@@ -27,7 +27,13 @@ export function SensorNamesPage() {
     queryKey: ['sensorNames'],
     queryFn: fetchSensorNames,
   })
-  const sensors = sensorNamesQuery.data ?? EMPTY_SENSORS
+  // A superseded sensor (is_current: false) is replaced, not edited - it
+  // keeps resolving a name/color for the charts, but has nothing more to
+  // configure here, so it never appears in this list at all.
+  const sensors = useMemo(
+    () => (sensorNamesQuery.data ?? EMPTY_SENSORS).filter((s) => s.is_current),
+    [sensorNamesQuery.data],
+  )
 
   // Keyed by sensor_id; only holds entries the user has actually edited, so an
   // unedited row always reflects the server's current value.
@@ -46,7 +52,7 @@ export function SensorNamesPage() {
   // the other field carried forward as-is. Submitted together in one request
   // so a swap (A takes B's old name/color and vice versa) round-trips as a
   // single transaction.
-  const pendingUpdates: SensorName[] = sensors
+  const pendingUpdates: SensorNameUpdate[] = sensors
     .map((s) => {
       const nameEdit = edits[s.sensor_id]
       let finalName = s.sensor_name
@@ -66,10 +72,10 @@ export function SensorNamesPage() {
       if (!nameChanged && !colorChanged) return null
       return { sensor_id: s.sensor_id, sensor_name: finalName, color: finalColor }
     })
-    .filter((update): update is SensorName => update !== null)
+    .filter((update): update is SensorNameUpdate => update !== null)
 
   const saveMutation = useMutation({
-    mutationFn: (updates: SensorName[]) => updateSensorNames(updates),
+    mutationFn: (updates: SensorNameUpdate[]) => updateSensorNames(updates),
     onSuccess: () => {
       setEdits({})
       setColorEdits({})

@@ -221,18 +221,71 @@ def fetch_weekly_extremes(sensor_id: str):
     ), (sensor_id,))
 
 
-def fetch_sensors():
-    """Every sensor that has ever reported data, with its name if one's been set.
+def _resolve_sensor_identity(sensor_id, own_by_id, first_seen_by_id):
+    """Walk replaces_sensor_id back from `sensor_id` to find the name/color to
+    show for it: its own, if set, otherwise whatever the sensor it replaces
+    resolves to (and so on back through the chain).
 
-    sensor_id_to_name only gets a row once a sensor is explicitly named, so it's
-    driven off temperature_data (the actual source of truth for which sensors exist).
+    Guards against a bad chain two ways: a visited set makes a cycle stop
+    instead of looping forever, and each step must move strictly backwards in
+    time (using each sensor's first-seen timestamp from temperature_data) -
+    so a reused or mistyped sensor_id can't be walked as if it were a genuine
+    predecessor. Either guard tripping just stops the walk where it is."""
+    visited = set()
+    current = sensor_id
+    while current is not None and current not in visited:
+        visited.add(current)
+        row = own_by_id.get(current)
+        if row is not None and (row["sensor_name"] is not None or row["color"] is not None):
+            return row["sensor_name"], row["color"]
+
+        predecessor = row["replaces_sensor_id"] if row is not None else None
+        if predecessor is None:
+            break
+        current_seen = first_seen_by_id.get(current)
+        predecessor_seen = first_seen_by_id.get(predecessor)
+        if current_seen is not None and predecessor_seen is not None and predecessor_seen >= current_seen:
+            break
+        current = predecessor
+    return None, None
+
+
+def fetch_sensors():
+    """Every sensor that's ever reported data, with its name/color - its own
+    if set, otherwise inherited from the sensor it replaces, per
+    _resolve_sensor_identity - plus is_current, true unless some other
+    sensor_id_to_name row names it in replaces_sensor_id (i.e. it's been
+    superseded, however far back in a replacement chain).
+
+    A superseded sensor still comes back here (is_current: false), resolved
+    the same way, rather than being dropped: the charts join on raw
+    sensor_id and need its name/color to keep matching even after it's no
+    longer the current one, which is what makes a replacement read as a
+    continuation instead of a new, differently-coloured series. is_current
+    is just what the UI uses to decide which rows to offer for editing.
     """
-    return query_db(log, (
-        "SELECT DISTINCT t.sensor_id, n.sensor_name, n.color "
-        "FROM temperature_data t "
-        "LEFT JOIN sensor_id_to_name n ON t.sensor_id = n.sensor_id "
-        "ORDER BY t.sensor_id"
-    ))
+    own_rows = query_db(log, "SELECT sensor_id, sensor_name, color, replaces_sensor_id FROM sensor_id_to_name")
+    first_seen_rows = query_db(log, "SELECT sensor_id, MIN(approx_time) AS first_seen FROM temperature_data GROUP BY sensor_id")
+
+    own_by_id = {row["sensor_id"]: row for row in own_rows}
+    first_seen_by_id = {row["sensor_id"]: row["first_seen"] for row in first_seen_rows}
+    replaced_ids = {row["replaces_sensor_id"] for row in own_rows if row["replaces_sensor_id"] is not None}
+
+    # Union, not just temperature_data's ids: a replacement that's been linked
+    # via replaces_sensor_id before its first upload ever arrives should still
+    # show up (inheriting its predecessor's name/color) rather than wait for data.
+    all_sensor_ids = sorted(set(first_seen_by_id) | set(own_by_id))
+
+    result = []
+    for sensor_id in all_sensor_ids:
+        sensor_name, color = _resolve_sensor_identity(sensor_id, own_by_id, first_seen_by_id)
+        result.append({
+            "sensor_id": sensor_id,
+            "sensor_name": sensor_name,
+            "color": color,
+            "is_current": sensor_id not in replaced_ids,
+        })
+    return result
 
 
 def fetch_device_health():

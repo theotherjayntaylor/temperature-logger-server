@@ -70,9 +70,13 @@ CREATE TABLE `sensor_id_to_name` (
   `sensor_id` varchar(16) NOT NULL,
   `sensor_name` varchar(50) DEFAULT NULL,
   `color` varchar(7) DEFAULT NULL,
+  `replaces_sensor_id` varchar(16) DEFAULT NULL,
   PRIMARY KEY (`sensor_id`),
   UNIQUE KEY `sensor_id_to_name_unique` (`sensor_name`),
-  UNIQUE KEY `sensor_id_to_name_color_unique` (`color`)
+  UNIQUE KEY `sensor_id_to_name_color_unique` (`color`),
+  KEY `sensor_id_to_name_replaces_idx` (`replaces_sensor_id`),
+  CONSTRAINT `sensor_id_to_name_replaces_fk` FOREIGN KEY (`replaces_sensor_id`) REFERENCES `sensor_id_to_name` (`sensor_id`),
+  CONSTRAINT `sensor_id_to_name_no_self_replace` CHECK (`replaces_sensor_id` is null or `replaces_sensor_id` <> `sensor_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
