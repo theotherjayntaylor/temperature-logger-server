@@ -155,6 +155,7 @@ Each DS18B20 has its own fixed hardware address, so swapping in a new physical p
 - The old probe's existing rows in `temperature_data` are never touched - they stay attributed to its original `sensor_id` permanently.
 - The **Sensor Config** page only lists *current* sensors - one that's named as another sensor's `replaces_sensor_id` stops appearing there, with nothing left to configure on it.
 - The new sensor inherits the old one's name and color automatically (unless you later give it its own), so the **Temperatures** and **Yearly Trend** charts keep using the same name/color across the swap - it reads as a continuation of the same probe, not an unrelated new one.
+- **Yearly Trend** also combines the old and new `sensor_id`'s readings into one trailing-52-week trend, so picking the probe there doesn't lose the old probe's weeks right after a swap.
 
 There's no UI for this - link the two manually in the database after the new probe has reported at least once (so you know its `sensor_id`; check the Sensor Config page, where it'll show up unnamed):
 

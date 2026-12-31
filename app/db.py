@@ -207,24 +207,9 @@ def fetch_temperatures(fromdt: datetime | None, todt: datetime | None, sensorIds
     return query_db(log, query, tuple(params))
 
 
-def fetch_weekly_extremes(sensor_id: str):
-    """Weekly low/high for one sensor over the trailing 52 weeks, oldest week first."""
-    return query_db(log, (
-        "SELECT YEARWEEK(approx_time, 3) AS year_week, "
-        "MIN(approx_time) AS week_start, "
-        "MIN(value) AS low, "
-        "MAX(value) AS high "
-        "FROM temperature_data "
-        "WHERE sensor_id = ? AND approx_time >= DATE_SUB(NOW(), INTERVAL 52 WEEK) "
-        "GROUP BY YEARWEEK(approx_time, 3) "
-        "ORDER BY year_week ASC"
-    ), (sensor_id,))
-
-
-def _resolve_sensor_identity(sensor_id, own_by_id, first_seen_by_id):
-    """Walk replaces_sensor_id back from `sensor_id` to find the name/color to
-    show for it: its own, if set, otherwise whatever the sensor it replaces
-    resolves to (and so on back through the chain).
+def _lineage_walk(sensor_id, own_by_id, first_seen_by_id):
+    """Yield `sensor_id`, then each sensor it replaces in turn, walking
+    replaces_sensor_id back through the chain.
 
     Guards against a bad chain two ways: a visited set makes a cycle stop
     instead of looping forever, and each step must move strictly backwards in
@@ -235,10 +220,9 @@ def _resolve_sensor_identity(sensor_id, own_by_id, first_seen_by_id):
     current = sensor_id
     while current is not None and current not in visited:
         visited.add(current)
-        row = own_by_id.get(current)
-        if row is not None and (row["sensor_name"] is not None or row["color"] is not None):
-            return row["sensor_name"], row["color"]
+        yield current
 
+        row = own_by_id.get(current)
         predecessor = row["replaces_sensor_id"] if row is not None else None
         if predecessor is None:
             break
@@ -247,6 +231,40 @@ def _resolve_sensor_identity(sensor_id, own_by_id, first_seen_by_id):
         if current_seen is not None and predecessor_seen is not None and predecessor_seen >= current_seen:
             break
         current = predecessor
+
+
+def fetch_weekly_extremes(sensor_id: str):
+    """Weekly low/high over the trailing 52 weeks, oldest week first, for
+    `sensor_id` and, if it has replaced an older probe, every sensor in that
+    chain (per _lineage_walk) - so the trend stays continuous across a swap
+    instead of resetting to only the weeks the newest probe has reported."""
+    own_rows = query_db(log, "SELECT sensor_id, replaces_sensor_id FROM sensor_id_to_name")
+    first_seen_rows = query_db(log, "SELECT sensor_id, MIN(approx_time) AS first_seen FROM temperature_data GROUP BY sensor_id")
+    own_by_id = {row["sensor_id"]: row for row in own_rows}
+    first_seen_by_id = {row["sensor_id"]: row["first_seen"] for row in first_seen_rows}
+
+    chain_ids = list(_lineage_walk(sensor_id, own_by_id, first_seen_by_id))
+    placeholders = ", ".join(["?"] * len(chain_ids))
+    return query_db(log, (
+        "SELECT YEARWEEK(approx_time, 3) AS year_week, "
+        "MIN(approx_time) AS week_start, "
+        "MIN(value) AS low, "
+        "MAX(value) AS high "
+        "FROM temperature_data "
+        f"WHERE sensor_id IN ({placeholders}) AND approx_time >= DATE_SUB(NOW(), INTERVAL 52 WEEK) "
+        "GROUP BY YEARWEEK(approx_time, 3) "
+        "ORDER BY year_week ASC"
+    ), tuple(chain_ids))
+
+
+def _resolve_sensor_identity(sensor_id, own_by_id, first_seen_by_id):
+    """Find the name/color to show for `sensor_id`: its own, if set,
+    otherwise inherited from whatever it resolves to earlier in its
+    replacement chain (per _lineage_walk)."""
+    for current in _lineage_walk(sensor_id, own_by_id, first_seen_by_id):
+        row = own_by_id.get(current)
+        if row is not None and (row["sensor_name"] is not None or row["color"] is not None):
+            return row["sensor_name"], row["color"]
     return None, None
 
 
