@@ -9,6 +9,7 @@ import {
   Legend,
   Line,
   LineChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -24,6 +25,7 @@ import {
   CHART_SURFACE_COLOR,
   CHART_TEXT_COLOR,
   effectiveSensorColor,
+  FREEZING_LINE_COLOR,
 } from '../theme'
 
 // Last-used filters, so leaving and coming back (or relaunching the app)
@@ -244,6 +246,13 @@ export function TemperaturesPage() {
               stroke={CHART_GRID_COLOR}
             />
             <YAxis unit="°C" tick={{ fill: CHART_TEXT_COLOR }} stroke={CHART_GRID_COLOR} />
+            <ReferenceLine
+              y={0}
+              stroke={FREEZING_LINE_COLOR}
+              strokeDasharray="4 4"
+              strokeWidth={1.5}
+              label={{ value: t('temperatures.freezing'), position: 'insideBottomLeft', fill: FREEZING_LINE_COLOR, fontSize: 12 }}
+            />
             <Tooltip
               labelFormatter={(label) => format(new Date(String(label)), 'PPpp')}
               formatter={(value, name) => [`${value}°C`, nameForSensor(String(name))]}

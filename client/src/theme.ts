@@ -33,6 +33,10 @@ export function effectiveSensorColor(color: string | null, positionIndex: number
 // cold/hot opposite, independent of the categorical series palette above.
 export const DIVERGING_COLORS = { low: '#338ced', high: '#eb6263' }
 
+// The 0°C reference line on the temperature charts - an icy cyan, dashed, so
+// it reads as a fixed threshold to check against rather than another series.
+export const FREEZING_LINE_COLOR = '#64d8ff'
+
 // Fixed status palette - same hex in light or dark, only the surface changes.
 export const STATUS_COLORS = {
   good: '#0aac23',

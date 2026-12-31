@@ -20,7 +20,8 @@
     "sensorsLabel": "Sensors (all if empty)",
     "sensorPlaceholder": "Sensor",
     "loadError": "Failed to load temperature data.",
-    "noData": "No data for the selected filters."
+    "noData": "No data for the selected filters.",
+    "freezing": "0°C"
   },
   "yearlyTrend": {
     "heading": "Yearly Trend",
