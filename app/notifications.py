@@ -95,6 +95,24 @@ def send_data_recovered_notification(downSince: datetime | None, recoveredAt: da
     _send_configured_notification(subject, body, enabled_key="recovery_alerts_enabled")
 
 
+def send_low_battery_notification(resting_millivolts: int, time: str):
+    subject = "Temperature Logger Low Battery"
+    body = (
+        f"The temperature logger's battery is getting low: {resting_millivolts} mV resting, "
+        f"as of {time}. Consider recharging the 18650 soon."
+    )
+    _send_configured_notification(subject, body, enabled_key="low_battery_alerts_enabled")
+
+
+def send_weak_signal_notification(rssi: int, time: str):
+    subject = "Temperature Logger Weak Wi-Fi Signal"
+    body = (
+        f"The temperature logger's Wi-Fi signal is weak: {rssi} dBm, as of {time}. "
+        f"Consider moving the device closer to the router or adding a repeater."
+    )
+    _send_configured_notification(subject, body, enabled_key="weak_signal_alerts_enabled")
+
+
 def send_test_email(
     *, smtp_server: str, smtp_port: int, smtp_user: str, smtp_password: str, recipient_email: str
 ) -> None:

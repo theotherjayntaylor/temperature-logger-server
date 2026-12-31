@@ -119,6 +119,8 @@ Saving opens a confirmation dialog with an independent **Send Test Email** actio
 
 `scripts/inactivity_check.py` queries the most recent `temperature_data` row; if nothing has come in for the configured inactivity hours (set on the Notifications page, default 5), it emails an alert once and writes `var/db_inactivity_alerted.flag` (recording the last-known-good check-in time) so it doesn't re-send every run. Once data resumes, it emails a separate "back online" notification - reporting how long the sensor was down, read from that flag file - then clears the flag. Each of the three alert types (device reset, missed data, back online) can be toggled independently on the Notifications page.
 
+Low battery and weak signal alerts work differently - they're checked inline on every upload (`store_temperature_data` in `app/db.py`), against the same fixed thresholds as the reference lines on the Health page's charts (3300 mV resting voltage, -75 dBm). Each only emails once per crossing - comparing against the previous `device_health` row - so it doesn't re-send on every later upload while the reading stays low/weak, but does send again if it recovers and later drops again.
+
 It resolves the repo root and loads `.env` from `__file__`, so it can be invoked from any working directory, e.g. via cron:
 
 ```cron

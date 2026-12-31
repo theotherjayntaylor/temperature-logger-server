@@ -63,6 +63,8 @@
     "resetAlertsLabel": "Device reset alerts",
     "inactivityAlertsLabel": "Missed data alerts",
     "recoveryAlertsLabel": "Data resumed alerts",
+    "lowBatteryAlertsLabel": "Low battery alerts (below {{value}} mV)",
+    "weakSignalAlertsLabel": "Weak signal alerts (below {{value}} dBm)",
     "loadError": "Failed to load notification settings.",
     "saveError": "Failed to save notification settings.",
     "inactivityHoursLabel": "Inactivity hours",

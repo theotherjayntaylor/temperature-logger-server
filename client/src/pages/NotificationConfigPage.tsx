@@ -25,6 +25,7 @@ import {
   type NotificationConfigUpdate,
 } from '../api'
 import { SaveSuccessSnackbar } from '../components/SaveSuccessSnackbar'
+import { BATTERY_LOW_MILLIVOLTS, SIGNAL_WEAK_DBM } from '../theme'
 
 interface FormState {
   inactivity_hours: string
@@ -39,6 +40,8 @@ interface ToggleState {
   reset_alerts_enabled: boolean
   inactivity_alerts_enabled: boolean
   recovery_alerts_enabled: boolean
+  low_battery_alerts_enabled: boolean
+  weak_signal_alerts_enabled: boolean
 }
 
 const EMPTY_EDITS: Partial<FormState> = {}
@@ -64,6 +67,10 @@ export function NotificationConfigPage() {
     toggleEdits.inactivity_alerts_enabled ?? (config?.inactivity_alerts_enabled ?? true)
   const recoveryAlertsEnabled =
     toggleEdits.recovery_alerts_enabled ?? (config?.recovery_alerts_enabled ?? true)
+  const lowBatteryAlertsEnabled =
+    toggleEdits.low_battery_alerts_enabled ?? (config?.low_battery_alerts_enabled ?? true)
+  const weakSignalAlertsEnabled =
+    toggleEdits.weak_signal_alerts_enabled ?? (config?.weak_signal_alerts_enabled ?? true)
 
   const inactivityHours = edits.inactivity_hours ?? (config ? String(config.inactivity_hours) : '')
   const smtpServer = edits.smtp_server ?? (config?.smtp_server ?? '')
@@ -94,6 +101,8 @@ export function NotificationConfigPage() {
     reset_alerts_enabled: resetAlertsEnabled,
     inactivity_alerts_enabled: inactivityAlertsEnabled,
     recovery_alerts_enabled: recoveryAlertsEnabled,
+    low_battery_alerts_enabled: lowBatteryAlertsEnabled,
+    weak_signal_alerts_enabled: weakSignalAlertsEnabled,
     ...(smtpPassword.trim() !== '' ? { smtp_password: smtpPassword } : {}),
   })
 
@@ -160,6 +169,28 @@ export function NotificationConfigPage() {
             />
           }
           label={t('notificationConfig.recoveryAlertsLabel')}
+        />
+        <FormControlLabel
+          control={
+            <Switch
+              checked={lowBatteryAlertsEnabled}
+              onChange={(e) =>
+                setToggleEdits((prev) => ({ ...prev, low_battery_alerts_enabled: e.target.checked }))
+              }
+            />
+          }
+          label={t('notificationConfig.lowBatteryAlertsLabel', { value: BATTERY_LOW_MILLIVOLTS })}
+        />
+        <FormControlLabel
+          control={
+            <Switch
+              checked={weakSignalAlertsEnabled}
+              onChange={(e) =>
+                setToggleEdits((prev) => ({ ...prev, weak_signal_alerts_enabled: e.target.checked }))
+              }
+            />
+          }
+          label={t('notificationConfig.weakSignalAlertsLabel', { value: SIGNAL_WEAK_DBM })}
         />
       </Stack>
 

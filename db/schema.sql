@@ -34,6 +34,8 @@ CREATE TABLE `notification_config` (
   `reset_alerts_enabled` tinyint(1) NOT NULL DEFAULT 1,
   `inactivity_alerts_enabled` tinyint(1) NOT NULL DEFAULT 1,
   `recovery_alerts_enabled` tinyint(1) NOT NULL DEFAULT 1,
+  `low_battery_alerts_enabled` tinyint(1) NOT NULL DEFAULT 1,
+  `weak_signal_alerts_enabled` tinyint(1) NOT NULL DEFAULT 1,
   `last_send_error` text DEFAULT NULL,
   `last_send_error_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),

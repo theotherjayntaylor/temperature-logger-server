@@ -8,8 +8,14 @@ from pydantic import BaseModel
 from typing import List, Optional
 from contextlib import contextmanager
 from .db_config import get_db_config
-from .notifications import send_reset_error_notification
+from .notifications import send_low_battery_notification, send_reset_error_notification, send_weak_signal_notification
 from .reset_reasons import get_reset_from_code
+
+# Same thresholds as the reference lines on the Health page's charts
+# (client/src/theme.ts's BATTERY_LOW_MILLIVOLTS/SIGNAL_WEAK_DBM) - keep both
+# in sync if either changes.
+BATTERY_LOW_MILLIVOLTS = 3300
+SIGNAL_WEAK_DBM = -75
 
 class SensorReading(BaseModel):
     # The device sends every field as a string; pydantic coerces them.
@@ -129,6 +135,20 @@ def _notify_reset(reset_reason: str, time_received: str):
         log.exception("Failed to send reset notification")
 
 
+def _notify_low_battery(resting_millivolts: int, time_received: str):
+    try:
+        send_low_battery_notification(resting_millivolts, time_received)
+    except Exception:
+        log.exception("Failed to send low battery notification")
+
+
+def _notify_weak_signal(rssi: int, time_received: str):
+    try:
+        send_weak_signal_notification(rssi, time_received)
+    except Exception:
+        log.exception("Failed to send weak signal notification")
+
+
 def store_temperature_data(rows, health: Optional[HealthData], background_tasks: BackgroundTasks):
     if not rows:
         return
@@ -140,6 +160,15 @@ def store_temperature_data(rows, health: Optional[HealthData], background_tasks:
 
     reset_reason = health.lastResetReason if health else None
     is_notifyable_reset = reset_reason not in (None, "0", "1", "8")
+
+    # The row right before this one, so a battery/signal alert only fires on
+    # the upload that first crosses the threshold - not on every later
+    # upload while it stays low, and again if it recovers and drops again.
+    previous_health = query_db(
+        log,
+        "SELECT rssi, battery_resting_millivolts FROM device_health ORDER BY id DESC LIMIT 1",
+        fetch_one=True,
+    )
 
     # Every upload gets a health row, reset or not - reason_id is just null
     # when there's nothing to report.
@@ -157,10 +186,28 @@ def store_temperature_data(rows, health: Optional[HealthData], background_tasks:
 
     query_db(log, statements)
 
+    time_received = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
     if is_notifyable_reset:
-        background_tasks.add_task(
-            _notify_reset, reset_reason, datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        )
+        background_tasks.add_task(_notify_reset, reset_reason, time_received)
+
+    if health is not None:
+        previous_rssi = previous_health["rssi"] if previous_health else None
+        previous_resting = previous_health["battery_resting_millivolts"] if previous_health else None
+
+        if (
+            health.batteryRestingMillivolts is not None
+            and health.batteryRestingMillivolts <= BATTERY_LOW_MILLIVOLTS
+            and (previous_resting is None or previous_resting > BATTERY_LOW_MILLIVOLTS)
+        ):
+            background_tasks.add_task(_notify_low_battery, health.batteryRestingMillivolts, time_received)
+
+        if (
+            health.rssi is not None
+            and health.rssi <= SIGNAL_WEAK_DBM
+            and (previous_rssi is None or previous_rssi > SIGNAL_WEAK_DBM)
+        ):
+            background_tasks.add_task(_notify_weak_signal, health.rssi, time_received)
 
 
 def _to_local_naive(dt: datetime | None) -> datetime | None:
