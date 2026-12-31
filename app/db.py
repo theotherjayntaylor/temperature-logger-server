@@ -226,6 +226,13 @@ def _to_local_naive(dt: datetime | None) -> datetime | None:
 def fetch_temperatures(fromdt: datetime | None, todt: datetime | None, sensorIds: list[str] | None):
     fromdt = _to_local_naive(fromdt)
     todt = _to_local_naive(todt)
+
+    own_rows = query_db(log, "SELECT sensor_id, replaces_sensor_id FROM sensor_id_to_name")
+    first_seen_rows = query_db(log, "SELECT sensor_id, MIN(approx_time) AS first_seen FROM temperature_data GROUP BY sensor_id")
+    own_by_id = {row["sensor_id"]: row for row in own_rows}
+    replaced_by = {row["replaces_sensor_id"]: row["sensor_id"] for row in own_rows if row["replaces_sensor_id"] is not None}
+    first_seen_by_id = {row["sensor_id"]: row["first_seen"] for row in first_seen_rows}
+
     query = "SELECT t.*, n.sensor_name from temperature_data t LEFT OUTER JOIN sensor_id_to_name n ON t.sensor_id = n.sensor_id"
     conditions = []
     params = []
@@ -240,18 +247,38 @@ def fetch_temperatures(fromdt: datetime | None, todt: datetime | None, sensorIds
     elif todt != None and fromdt != None:
         conditions.append("approx_time BETWEEN ? AND ?")
         params.extend([fromdt, todt])
-    
+
     if sensorIds != None and len(sensorIds) != 0:
-        placeholders = ", ".join(["?"] * len(sensorIds))
+        # Each requested id is a *current* sensor (per the "Sensors" picker) -
+        # expand it to every raw sensor_id in its replacement chain (per
+        # _lineage_walk), so filtering to it doesn't silently drop the
+        # probe(s) it replaced.
+        expanded_ids = set()
+        for sensor_id in sensorIds:
+            expanded_ids.update(_lineage_walk(sensor_id, own_by_id, first_seen_by_id))
+        placeholders = ", ".join(["?"] * len(expanded_ids))
         conditions.append(f"t.sensor_id IN ({placeholders})")
-        params.extend(sensorIds)
+        params.extend(expanded_ids)
 
     if conditions:
         query += " WHERE " + " AND ".join(conditions)
 
     query += " ORDER BY t.approx_time ASC, t.sensor_id ASC"
 
-    return query_db(log, query, tuple(params))
+    rows = query_db(log, query, tuple(params))
+
+    # Relabel each row under the sensor_id currently at the head of its
+    # replacement chain (per _current_head), so a swap merges into one
+    # continuous series on the chart instead of two same-colored lines with
+    # a duplicate legend entry.
+    head_cache: dict[str, str] = {}
+    for row in rows:
+        raw_id = row["sensor_id"]
+        if raw_id not in head_cache:
+            head_cache[raw_id] = _current_head(raw_id, replaced_by, first_seen_by_id)
+        row["sensor_id"] = head_cache[raw_id]
+
+    return rows
 
 
 def _lineage_walk(sensor_id, own_by_id, first_seen_by_id):
@@ -278,6 +305,30 @@ def _lineage_walk(sensor_id, own_by_id, first_seen_by_id):
         if current_seen is not None and predecessor_seen is not None and predecessor_seen >= current_seen:
             break
         current = predecessor
+
+
+def _current_head(sensor_id, replaced_by, first_seen_by_id):
+    """Walk forward from `sensor_id` through whoever replaced it - the mirror
+    of _lineage_walk - to find the sensor_id currently at the head of its
+    replacement chain: itself, if nothing replaces it.
+
+    Same guards as _lineage_walk, just facing the other way: a visited set
+    stops a cycle, and each hop must move strictly forward in time (using
+    each sensor's first-seen timestamp from temperature_data). Either guard
+    tripping just stops the walk where it is."""
+    visited = set()
+    current = sensor_id
+    while current is not None and current not in visited:
+        visited.add(current)
+        successor = replaced_by.get(current)
+        if successor is None:
+            return current
+        current_seen = first_seen_by_id.get(current)
+        successor_seen = first_seen_by_id.get(successor)
+        if current_seen is not None and successor_seen is not None and successor_seen <= current_seen:
+            return current
+        current = successor
+    return current
 
 
 def fetch_weekly_extremes(sensor_id: str):
